@@ -444,7 +444,7 @@ function initCbomSimulator() {
         version: 1,
         metadata: {
           timestamp: new Date().toISOString(),
-          tools: [{ vendor: "Velith Systems", name: "QuantumShield CBOM Engine", version: "2.4.0" }],
+          tools: [{ name: "QuantumShield CBOM Engine", version: "2.4.0" }],
           component: {
             type: "application",
             name: "Sample Enterprise Estate",
@@ -472,7 +472,7 @@ function initCbomSimulator() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'velith-cyclonedx-cbom.json';
+      a.download = 'quantumshield-cyclonedx-cbom.json';
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -845,7 +845,7 @@ function initInquiryForm() {
         const data = await res.json().catch(() => ({}));
 
         if (!res.ok) {
-          const errMsg = escapeForm(data.error || 'Could not send your request. Please try again or reach out to security@velithsystems.com.');
+          const errMsg = escapeForm(data.error || 'Could not send your request. Please try again later.');
           showFormNote('err', `<strong>Request not sent.</strong> ${errMsg}`);
           return;
         }
@@ -853,7 +853,7 @@ function initInquiryForm() {
         showFormNote('ok', `<strong>Request sent.</strong> Thank you, ${escapeForm(name)}. We will reply at ${escapeForm(email)} within four business hours.`);
         form.reset();
       } catch (err) {
-        showFormNote('err', '<strong>Request not sent.</strong> Please try again later or contact security@velithsystems.com.');
+        showFormNote('err', '<strong>Request not sent.</strong> Please try again later.');
       } finally {
         if (submitBtn) {
           submitBtn.disabled = false;
