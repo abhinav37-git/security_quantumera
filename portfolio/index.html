@@ -75,7 +75,8 @@
       </a>
       <nav class="site-nav" id="site-nav">
         <ul class="nav-links">
-          <li><a href="#demo">Demo</a></li>
+          <li><a href="#demo">Live Demo</a></li>
+          <li><a href="#commercial">Pilot Offer</a></li>
           <li><a href="#products">Products</a></li>
           <li><a href="#terminator">Terminator</a></li>
           <li><a href="#quantumshield">QuantumShield</a></li>
@@ -84,7 +85,7 @@
       </nav>
       <div class="nav-actions">
         <a href="#demo" class="btn btn-outline nav-ghost" data-demo-tab="panel-cbom">QuantumShield Demo</a>
-        <a href="#contact" class="btn btn-primary" id="nav-cta-btn">Talk to security team</a>
+        <a href="#contact" class="btn btn-primary" id="nav-cta-btn">Request a pilot</a>
         <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to light mode">
           <svg class="icon-moon" aria-hidden="true"><use href="#i-moon"/></svg>
           <svg class="icon-sun" aria-hidden="true"><use href="#i-sun"/></svg>
@@ -101,60 +102,82 @@
       <div class="container">
         <div class="demo-hero-head reveal">
           <div class="demo-hero-copy">
-            <p class="hero-kicker mono"><span class="pulse-dot"></span> <span id="hero-decode">Interactive Product Demo · Velith Systems</span></p>
-            <h1 class="hero-title">Security for what comes next.</h1>
-            <p class="hero-subtitle">Test Terminator Sec (sub-10ms DNS &amp; endpoint control) and QuantumShield (post-quantum CBOM &amp; hybrid TLS) live below.</p>
+            <p class="hero-kicker mono"><span class="pulse-dot"></span> <span id="hero-decode">Velith Systems · Built &amp; Working MVP Demo</span></p>
+            <h1 class="hero-title">Two security products. Ready to pilot.</h1>
+            <p class="hero-subtitle">Try both working controls below—no setup required. Stop dangerous connections on devices in milliseconds (<strong>Terminator Sec</strong>), or find and upgrade vulnerable encryption without rewriting company software (<strong>QuantumShield</strong>).</p>
+            <div class="demo-proof-strip" aria-label="Current stage">
+              <div class="proof-pill"><strong>Built MVP</strong><span>Working Go, Python &amp; Next.js stack</span></div>
+              <div class="proof-pill"><strong>No App Rewrite</strong><span>Drop-in proxy protects legacy systems</span></div>
+              <div class="proof-pill"><strong>Pilot Ready</strong><span>Seeking first 3–5 business customers</span></div>
+            </div>
           </div>
           <div class="demo-hero-actions">
-            <a href="#products" class="btn btn-outline">Product overview</a>
+            <button type="button" class="btn btn-secure" id="run-guided-demo-btn">▶ Run 1-click guided demo</button>
+            <a href="#commercial" class="btn btn-outline">How pilots work</a>
             <a href="#contact" class="btn btn-primary">Request a pilot</a>
           </div>
         </div>
 
         <div class="simulator-container product-sandbox demo-hub reveal" id="product-demo">
           <div class="sim-header">
-            <div class="sim-tabs" role="tablist" aria-label="Product demos">
-              <button type="button" class="sim-tab-btn active" id="tab-terminator" data-tab="panel-terminator" role="tab" aria-selected="true" aria-controls="panel-terminator">Terminator Sec · DNS Intercept</button>
-              <button type="button" class="sim-tab-btn" id="tab-cbom" data-tab="panel-cbom" role="tab" aria-selected="false" aria-controls="panel-cbom">QuantumShield · CBOM &amp; PQC</button>
-              <button type="button" class="sim-tab-btn" id="tab-graph" data-tab="panel-graph" role="tab" aria-selected="false" aria-controls="panel-graph">Unified Risk Graph</button>
+            <div class="sim-tabs sim-tabs--cards" role="tablist" aria-label="Product demos">
+              <button type="button" class="sim-tab-btn sim-tab-card active" id="tab-terminator" data-tab="panel-terminator" role="tab" aria-selected="true" aria-controls="panel-terminator">
+                <span class="tab-card-title">1 · Terminator Sec</span>
+                <span class="tab-card-sub">Stops malware &amp; phishing on devices (&lt;10ms)</span>
+              </button>
+              <button type="button" class="sim-tab-btn sim-tab-card" id="tab-cbom" data-tab="panel-cbom" role="tab" aria-selected="false" aria-controls="panel-cbom">
+                <span class="tab-card-title">2 · QuantumShield</span>
+                <span class="tab-card-sub">Audits weak encryption &amp; adds quantum-safe TLS</span>
+              </button>
+              <button type="button" class="sim-tab-btn sim-tab-card" id="tab-graph" data-tab="panel-graph" role="tab" aria-selected="false" aria-controls="panel-graph">
+                <span class="tab-card-title">3 · How Both Connect</span>
+                <span class="tab-card-sub">Visual risk map across devices &amp; encryption</span>
+              </button>
             </div>
-            <span class="status-pill">Live browser sandbox</span>
+            <span class="status-pill">Interactive browser preview</span>
           </div>
           <div class="sim-body">
             <div class="sim-tab-panel active" id="panel-terminator" role="tabpanel" aria-labelledby="tab-terminator">
-              <p class="sandbox-lead">Pick a name. The host blocks, asks, or allows.</p>
+              <div class="demo-callout">
+                <strong>What this solves:</strong> When an employee or app tries to open a bad link, Terminator Sec checks it right on the device in under a millisecond—stopping malware and fake banking pages before any connection opens, with zero private browsing data sent to the cloud.
+              </div>
               <ol class="decision-rail" id="dns-rail">
-                <li data-step="intercept">1 · Hear the query</li>
-                <li data-step="score">2 · Score on the host</li>
-                <li data-step="act">3 · Block, ask, or allow</li>
+                <li data-step="intercept">1 · Catch connection request</li>
+                <li data-step="score">2 · Check risk on device</li>
+                <li data-step="act">3 · Block, ask user, or allow</li>
               </ol>
               <div class="sandbox-grid">
                 <div class="sandbox-controls">
                   <div>
-                    <label class="input-label" for="dns-domain-input">Name a program is about to resolve</label>
+                    <label class="input-label" for="dns-domain-input">Website or server a device tries to open</label>
                     <input type="text" id="dns-domain-input" class="input-box" placeholder="try a domain, or pick a scenario" value="c2-beacon.darknet-rat.ru" autocomplete="off" spellcheck="false">
                   </div>
                   <div>
-                    <label class="input-label">Or start from a scenario</label>
+                    <label class="input-label">Pick a real-world scenario to test</label>
                     <div class="preset-queries">
-                      <button class="preset-btn dns-preset is-selected" data-domain="c2-beacon.darknet-rat.ru" type="button"><span class="status-dot status-dot--crit"></span>Known malware</button>
-                      <button class="preset-btn dns-preset" data-domain="xkjh298fasd98f723kjhfa987sdf.biz" type="button"><span class="status-dot status-dot--warn"></span>Generated name</button>
-                      <button class="preset-btn dns-preset" data-domain="secure-banking-verify-login.com" type="button"><span class="status-dot status-dot--warn"></span>Lookalike login</button>
-                      <button class="preset-btn dns-preset" data-domain="github.com" type="button"><span class="status-dot status-dot--ok"></span>Ordinary site</button>
+                      <button class="preset-btn dns-preset is-selected" data-domain="c2-beacon.darknet-rat.ru" type="button"><span class="status-dot status-dot--crit"></span>Malware C2 link</button>
+                      <button class="preset-btn dns-preset" data-domain="xkjh298fasd98f723kjhfa987sdf.biz" type="button"><span class="status-dot status-dot--warn"></span>Random bot domain</button>
+                      <button class="preset-btn dns-preset" data-domain="secure-banking-verify-login.com" type="button"><span class="status-dot status-dot--warn"></span>Fake bank login</button>
+                      <button class="preset-btn dns-preset" data-domain="github.com" type="button"><span class="status-dot status-dot--ok"></span>Safe site (GitHub)</button>
                     </div>
-                    <p class="preset-hint" id="dns-preset-hint">This name is already on a local blocklist.</p>
+                    <p class="preset-hint" id="dns-preset-hint">Known malware server on a local blocklist—stopped automatically.</p>
                   </div>
-                  <button id="dns-intercept-btn" class="btn btn-primary" type="button">Score this name</button>
+                  <button id="dns-intercept-btn" class="btn btn-primary" type="button">Test this connection</button>
+                  <div class="demo-kpi-row" aria-label="Terminator Sec session metrics">
+                    <div class="demo-kpi"><span class="mono">Checked</span><strong id="dns-kpi-checked">0</strong></div>
+                    <div class="demo-kpi"><span class="mono">Stopped / Flagged</span><strong id="dns-kpi-blocked">0</strong></div>
+                    <div class="demo-kpi"><span class="mono">Data sent off-device</span><strong>0 KB</strong></div>
+                  </div>
                 </div>
                 <div class="sandbox-result">
                   <div class="verdict" id="dns-verdict" data-state="idle">
-                    <p class="verdict-kicker">Decision</p>
-                    <p class="verdict-title">Score the name to see what the host would do.</p>
-                    <p class="verdict-why">Known malware is blocked. Machine-generated names are blocked. Lookalike login pages ask the person first. Ordinary sites are allowed through.</p>
+                    <p class="verdict-kicker">Host Decision</p>
+                    <p class="verdict-title">Click a scenario or "Test this connection" to see Terminator Sec react.</p>
+                    <p class="verdict-why">Known malware and machine-generated domains are blocked instantly. Suspicious login pages prompt the employee first. Normal websites open as usual.</p>
                   </div>
                   <div class="terminal-window">
                     <div class="terminal-topbar">
-                      <span class="terminal-title">What the agent recorded</span>
+                      <span class="terminal-title">Live device security log</span>
                       <span class="status-pill">On device</span>
                     </div>
                     <div class="terminal-content" id="dns-terminal-logs">
@@ -164,7 +187,7 @@
                       <div class="log-entry">
                         <span class="log-time">00:00:00</span>
                         <span class="log-allowed">READY</span>
-                        <span class="log-detail">Listening on the host. Blocklist loaded. Nothing sent off-device.</span>
+                        <span class="log-detail">Agent active on host. Local blocklist loaded. Zero telemetry sent externally.</span>
                         <span class="log-metric">n/a</span>
                       </div>
                     </div>
@@ -174,27 +197,34 @@
             </div>
 
             <div class="sim-tab-panel" id="panel-cbom" role="tabpanel" aria-labelledby="tab-cbom">
-              <p class="sandbox-lead">Build a sample inventory. Each row is one component.</p>
+              <div class="demo-callout">
+                <strong>Why businesses pay for this:</strong> Sensitive customer and financial records encrypted today can be stolen now and unlocked later once quantum computers mature (<em>"Harvest Now, Decrypt Later"</em>). QuantumShield finds every weak lock across a company's systems and places a quantum-safe proxy in front—without rewriting legacy code.
+              </div>
               <ol class="decision-rail" id="cbom-rail">
-                <li data-step="repos">1 · Repositories</li>
-                <li data-step="images">2 · Images</li>
-                <li data-step="tls">3 · Live TLS</li>
-                <li data-step="write">4 · Inventory</li>
+                <li data-step="repos">1 · Scan codebases</li>
+                <li data-step="images">2 · Inspect containers</li>
+                <li data-step="tls">3 · Check live TLS</li>
+                <li data-step="write">4 · Build risk report</li>
               </ol>
               <div class="cbom-toolbar">
                 <div>
-                  <h4 class="cbom-heading">Sample estate</h4>
-                  <p id="cbom-status-label" class="cbom-status">Five components. Not a scan of a real repository.</p>
+                  <h4 class="cbom-heading">Sample company infrastructure (5 systems)</h4>
+                  <p id="cbom-status-label" class="cbom-status">Click "Run sample company audit" to see which systems are exposed and how QuantumShield fixes them.</p>
                 </div>
                 <div class="cbom-actions">
-                  <button id="run-cbom-scan-btn" class="btn btn-secure" type="button">Build the inventory</button>
-                  <button id="export-cbom-btn" class="btn btn-outline" type="button" style="display: none;" title="Download authentic CycloneDX 1.6 Cryptographic BOM">Export CycloneDX JSON</button>
+                  <button id="run-cbom-scan-btn" class="btn btn-secure" type="button">Run sample company audit</button>
+                  <button id="export-cbom-btn" class="btn btn-outline" type="button" style="display: none;" title="Download authentic CycloneDX 1.6 Cryptographic BOM">Export Compliance Report (JSON)</button>
                 </div>
               </div>
+              <div class="demo-kpi-row demo-kpi-row--cbom" aria-label="QuantumShield audit summary">
+                <div class="demo-kpi"><span class="mono">Need Upgrade</span><strong id="cbom-kpi-plan">—</strong></div>
+                <div class="demo-kpi"><span class="mono">Watch (Symmetric)</span><strong id="cbom-kpi-watch">—</strong></div>
+                <div class="demo-kpi"><span class="mono">Quantum-Safe</span><strong id="cbom-kpi-ready">—</strong></div>
+              </div>
               <div class="verdict" id="cbom-summary" data-state="idle">
-                <p class="verdict-kicker">What you will see</p>
-                <p class="verdict-title">Public-key systems that need a migration plan, and one edge that is already hybrid.</p>
-                <p class="verdict-why">RSA and elliptic curves are the Shor concern. AES is a key-size note, not the same problem. Research machines do not retire production RSA this year.</p>
+                <p class="verdict-kicker">Executive Summary</p>
+                <p class="verdict-title">Run the audit to map vulnerable RSA/ECC systems vs. quantum-ready endpoints.</p>
+                <p class="verdict-why">Quantum computers threaten public-key encryption (RSA and elliptic curves), which protects logins, APIs, and software updates. QuantumShield isolates and upgrades these edges first.</p>
               </div>
               <div class="cbom-progress-track" aria-hidden="true">
                 <div id="cbom-progress" class="cbom-progress-bar"></div>
@@ -203,16 +233,16 @@
                 <table class="cbom-table">
                   <thead>
                     <tr>
-                      <th>Where</th>
-                      <th>Algorithm</th>
-                      <th>Used for</th>
-                      <th>What to do</th>
-                      <th>Why</th>
+                      <th>System</th>
+                      <th>Current Lock</th>
+                      <th>Used For</th>
+                      <th>Action</th>
+                      <th>Business Impact &amp; Fix</th>
                     </tr>
                   </thead>
                   <tbody id="cbom-results-body">
                     <tr>
-                      <td colspan="5" class="cbom-empty">Build the inventory to walk the sample estate one component at a time.</td>
+                      <td colspan="5" class="cbom-empty">Click "Run sample company audit" above to inspect each system one by one.</td>
                     </tr>
                   </tbody>
                 </table>
@@ -220,29 +250,57 @@
             </div>
 
             <div class="sim-tab-panel" id="panel-graph" role="tabpanel" aria-labelledby="tab-graph">
-              <p class="sandbox-lead">Ask a question. The answer is a path through the nodes. Score a name or build the CBOM inventory first to inject live facts.</p>
+              <div class="demo-callout">
+                <strong>The big picture:</strong> Every decision from Terminator Sec and every system scanned by QuantumShield feeds one clear risk map—so security teams and executives can ask plain questions and trace exactly what is protected.
+              </div>
               <div class="graph-ask">
-                <label class="input-label" for="graph-question">Ask the sample graph</label>
+                <label class="input-label" for="graph-question">Ask a plain-English question</label>
                 <div class="graph-ask-row">
-                  <input type="text" id="graph-question" class="input-box" placeholder="What does Shor threaten?" autocomplete="off" spellcheck="false">
-                  <button type="button" class="btn btn-primary" id="graph-ask-btn">Walk the graph</button>
+                  <input type="text" id="graph-question" class="input-box" placeholder="What should a business upgrade first?" autocomplete="off" spellcheck="false">
+                  <button type="button" class="btn btn-primary" id="graph-ask-btn">Show answer path</button>
                 </div>
                 <div class="preset-queries">
-                  <button type="button" class="preset-btn graph-preset" data-question="Why was the last name decided that way?">Last name</button>
-                  <button type="button" class="preset-btn graph-preset" data-question="What does Shor threaten?">What Shor threatens</button>
-                  <button type="button" class="preset-btn graph-preset" data-question="What should we migrate first?">What to migrate</button>
-                  <button type="button" class="preset-btn graph-preset" data-question="What is already hybrid?">Already hybrid</button>
+                  <button type="button" class="preset-btn graph-preset" data-question="Why was the last name decided that way?">Why was that link blocked?</button>
+                  <button type="button" class="preset-btn graph-preset" data-question="What does Shor threaten?">What can quantum break?</button>
+                  <button type="button" class="preset-btn graph-preset" data-question="What should we migrate first?">What should a company fix first?</button>
+                  <button type="button" class="preset-btn graph-preset" data-question="What is already hybrid?">What is already protected?</button>
                 </div>
               </div>
               <div class="verdict" id="graph-answer" data-state="idle" aria-live="polite">
-                <p class="verdict-kicker">Retrieved path</p>
-                <p class="verdict-title">Click a node, or ask a question.</p>
-                <p class="verdict-why">Score a name or build the inventory first if you want those facts in the graph. RSA and elliptic curves are already here. AES is here as a different kind of note.</p>
+                <p class="verdict-kicker">Plain-English Answer</p>
+                <p class="verdict-title">Click any node below or pick a question above.</p>
+                <p class="verdict-why">Tip: Test a link in Terminator Sec or run the QuantumShield audit first—those live results automatically appear inside this map.</p>
               </div>
               <div class="graph-stage">
                 <svg id="graph-svg" viewBox="0 0 980 560" role="img" aria-label="Sample knowledge graph"></svg>
               </div>
             </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-alt section-compact" id="commercial">
+      <div class="container">
+        <div class="section-header section-header--minimal reveal">
+          <span class="section-tag">Commercial Readiness</span>
+          <h2 class="section-title">What is built, and how a pilot works.</h2>
+        </div>
+        <div class="spec-tiers reveal">
+          <div class="spec-tier">
+            <span class="mono tier-badge">01 · Built Today</span>
+            <h4>Working MVP Software</h4>
+            <p>Core engineering is built in Go, Python, and Next.js—including NIST post-quantum algorithms (ML-KEM, ML-DSA, LMS), a hybrid TLS proxy, CBOM scanner, and sub-10ms endpoint DNS agent.</p>
+          </div>
+          <div class="spec-tier">
+            <span class="mono tier-badge">02 · 2-Week Pilot</span>
+            <h4>Fast Low-Risk Validation</h4>
+            <p>Week 1: Audit a company's staging apps and endpoints for weak encryption and exposed links. Week 2: Deploy the drop-in proxy or agent and deliver an executive compliance &amp; risk report.</p>
+          </div>
+          <div class="spec-tier">
+            <span class="mono tier-badge">03 · Target Buyers</span>
+            <h4>Who Needs This First</h4>
+            <p>Fintechs, healthcare platforms, SaaS providers, and regulated SMBs protecting sensitive customer data against modern malware today and post-quantum compliance mandates tomorrow.</p>
           </div>
         </div>
       </div>

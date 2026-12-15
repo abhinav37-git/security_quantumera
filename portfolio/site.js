@@ -60,6 +60,25 @@ function initDemoTabs() {
   } else if (demoParam === 'terminator' || demoParam === 'dns' || hash === '#terminator-demo') {
     activateTab('panel-terminator');
   }
+
+  const guidedBtn = document.getElementById('run-guided-demo-btn');
+  if (guidedBtn) {
+    guidedBtn.addEventListener('click', () => {
+      demoRoot.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      const activePanel = demoRoot.querySelector('.sim-tab-panel.active');
+      const id = activePanel ? activePanel.id : 'panel-terminator';
+      if (id === 'panel-cbom') {
+        const scanBtn = document.getElementById('run-cbom-scan-btn');
+        if (scanBtn && !scanBtn.disabled) scanBtn.click();
+      } else if (id === 'panel-graph') {
+        const firstPreset = demoRoot.querySelector('.graph-preset[data-question*="migrate"]');
+        if (firstPreset) firstPreset.click();
+      } else {
+        const dnsBtn = document.getElementById('dns-intercept-btn');
+        if (dnsBtn) dnsBtn.click();
+      }
+    });
+  }
 }
 
 /* Light / dark theme */
@@ -94,11 +113,16 @@ function initDnsSimulator() {
   const hint = document.getElementById('dns-preset-hint');
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  const kpiChecked = document.getElementById('dns-kpi-checked');
+  const kpiBlocked = document.getElementById('dns-kpi-blocked');
+  let checkedCount = 0;
+  let flaggedCount = 0;
+
   const presetHints = {
-    'c2-beacon.darknet-rat.ru': 'This name is already on a local blocklist.',
-    'xkjh298fasd98f723kjhfa987sdf.biz': 'The letters look machine-generated, a common malware pattern.',
-    'secure-banking-verify-login.com': 'It borrows banking and login words, but it is not a known bank.',
-    'github.com': 'A normal site. Nothing in the checks objects.'
+    'c2-beacon.darknet-rat.ru': 'Known malware server on a local blocklist—stopped automatically.',
+    'xkjh298fasd98f723kjhfa987sdf.biz': 'Random machine-generated domain typical of ransomware/botnets—stopped automatically.',
+    'secure-banking-verify-login.com': 'Uses banking/login keywords but is not a trusted bank—prompts the employee first.',
+    'github.com': 'Trusted normal website—allowed to open in under 1 millisecond.'
   };
 
   // Blocklists & heuristics rules
@@ -230,6 +254,10 @@ function initDnsSimulator() {
 
     const result = decide(domain);
     const finish = () => {
+      checkedCount += 1;
+      if (result.type === 'blocked' || result.type === 'prompt') flaggedCount += 1;
+      if (kpiChecked) kpiChecked.textContent = String(checkedCount);
+      if (kpiBlocked) kpiBlocked.textContent = String(flaggedCount);
       setRail('done');
       setVerdict(result.state, result.kicker, result.title, result.why);
       logMessage(result.detail, result.type, result.latency, domain);
@@ -378,19 +406,29 @@ function initCbomSimulator() {
         li.classList.remove('is-current');
       });
     }
-    if (scanStatus) scanStatus.textContent = '5 components. 3 need a public-key plan. 1 is already hybrid.';
+    const planCount = mockFindings.filter(f => f.status === 'Plan').length;
+    const watchCount = mockFindings.filter(f => f.status === 'Watch').length;
+    const readyCount = mockFindings.filter(f => f.status === 'Ready').length;
+    const kpiPlan = document.getElementById('cbom-kpi-plan');
+    const kpiWatch = document.getElementById('cbom-kpi-watch');
+    const kpiReady = document.getElementById('cbom-kpi-ready');
+    if (kpiPlan) kpiPlan.textContent = `${planCount} systems`;
+    if (kpiWatch) kpiWatch.textContent = `${watchCount} system`;
+    if (kpiReady) kpiReady.textContent = `${readyCount} edge`;
+
+    if (scanStatus) scanStatus.textContent = 'Audit complete: 3 systems need a quantum-safe upgrade, 1 is safe to watch, 1 edge is already protected.';
     setSummary(
       'allow',
-      'Inventory',
-      'Migrate the public-key pieces first.',
-      'Three components still depend on RSA or elliptic curves. The database only needs a larger AES key. The edge proxy is already hybrid, so legacy clients can stay online while PQC clients require ML-KEM.'
+      'Audit Complete',
+      '3 systems use old public-key locks—protect them at the edge first.',
+      'Legacy apps can stay untouched while QuantumShield places a hybrid proxy in front of the TLS gateway, updater, and certificate root. Click "Export Compliance Report" for the CycloneDX JSON output.'
     );
     renderFindings();
     document.dispatchEvent(new CustomEvent('velith-graph', {
       detail: { kind: 'cbom', findings: mockFindings }
     }));
     scanBtn.disabled = false;
-    scanBtn.textContent = 'Build it again';
+    scanBtn.textContent = 'Run audit again';
     if (exportBtn) {
       exportBtn.style.display = 'inline-flex';
     }
