@@ -65,7 +65,7 @@
 }
 
 section[id] {
-  scroll-margin-top: 84px;
+  scroll-margin-top: 16px;
 }
 
 html[data-theme="light"] {
@@ -180,7 +180,6 @@ body {
   font-family: var(--font-sans);
   line-height: 1.6;
   overflow-x: hidden;
-  padding-top: 68px;
 }
 
 /* Typography & Layout helpers */
@@ -213,12 +212,9 @@ h1, h2, h3, h4, .brand-text {
   display: block;
 }
 
-/* Navbar */
+/* Navbar (in-flow / relative document flow) */
 .navbar {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
+  position: relative;
   z-index: 100;
   background: var(--nav-bg);
   backdrop-filter: blur(12px);
@@ -2395,7 +2391,7 @@ main,
 }
 
 section[id] {
-  scroll-margin-top: 84px;
+  scroll-margin-top: 16px;
 }
 
 .product-card,
