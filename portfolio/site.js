@@ -384,11 +384,11 @@ function initCbomSimulator() {
     mockFindings.forEach((item, index) => {
       const row = document.createElement('tr');
       row.innerHTML = `
-        <td class="matrix-key">${item.component}</td>
-        <td class="cbom-algo">${item.algo}</td>
-        <td>${item.usage}</td>
-        <td><span class="cbom-badge ${item.badge}">${item.status}</span></td>
-        <td class="cbom-rec">${item.rec}</td>
+        <td class="matrix-key" data-label="System">${item.component}</td>
+        <td class="cbom-algo" data-label="Current Lock">${item.algo}</td>
+        <td data-label="Used For">${item.usage}</td>
+        <td data-label="Action"><span class="cbom-badge ${item.badge}">${item.status}</span></td>
+        <td class="cbom-rec" data-label="Impact & Fix">${item.rec}</td>
       `;
       tableBody.appendChild(row);
       if (!reduceMotion) {
