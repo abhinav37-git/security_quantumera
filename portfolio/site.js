@@ -1,6 +1,7 @@
 // Portfolio Interactive Simulator & UI Logic
 
 document.addEventListener('DOMContentLoaded', () => {
+  initDemoTabs();
   initDnsSimulator();
   initCbomSimulator();
   initKnowledgeGraph();
@@ -16,6 +17,50 @@ document.addEventListener('DOMContentLoaded', () => {
   initArchNodes();
   initDashCounters();
 });
+
+/* Product Demo Tabs */
+function initDemoTabs() {
+  const demoRoot = document.getElementById('product-demo');
+  if (!demoRoot) return;
+
+  const tabs = demoRoot.querySelectorAll('.sim-tab-btn');
+  const panels = demoRoot.querySelectorAll('.sim-tab-panel');
+
+  const activateTab = (panelId) => {
+    if (!panelId) return;
+    tabs.forEach((btn) => {
+      const match = btn.dataset.tab === panelId;
+      btn.classList.toggle('active', match);
+      btn.setAttribute('aria-selected', String(match));
+      if (match) btn.classList.remove('has-news');
+    });
+    panels.forEach((panel) => {
+      panel.classList.toggle('active', panel.id === panelId);
+    });
+  };
+
+  tabs.forEach((btn) => {
+    btn.addEventListener('click', () => activateTab(btn.dataset.tab));
+  });
+
+  document.querySelectorAll('[data-demo-tab]').forEach((trigger) => {
+    trigger.addEventListener('click', () => {
+      activateTab(trigger.dataset.demoTab);
+    });
+  });
+
+  const params = new URLSearchParams(window.location.search);
+  const demoParam = (params.get('demo') || '').toLowerCase();
+  const hash = window.location.hash.toLowerCase();
+
+  if (demoParam === 'quantumshield' || demoParam === 'cbom' || hash === '#quantumshield-demo') {
+    activateTab('panel-cbom');
+  } else if (demoParam === 'graph' || hash === '#graph-demo' || hash === '#simulators') {
+    activateTab('panel-graph');
+  } else if (demoParam === 'terminator' || demoParam === 'dns' || hash === '#terminator-demo') {
+    activateTab('panel-terminator');
+  }
+}
 
 /* Light / dark theme */
 function initThemeToggle() {
@@ -694,8 +739,8 @@ function initKnowledgeGraph() {
   document.addEventListener('velith-graph', (event) => {
     if (event.detail.kind === 'dns') rememberDns(event.detail.domain, event.detail.result);
     if (event.detail.kind === 'cbom') rememberCbom(event.detail.findings);
-    const graphNav = document.querySelector('.nav-links a[href="#simulators"]');
-    if (graphNav) graphNav.classList.add('has-news');
+    const graphTab = document.getElementById('tab-graph');
+    if (graphTab && !graphTab.classList.contains('active')) graphTab.classList.add('has-news');
   });
 
   if (askBtn && questionInput) {

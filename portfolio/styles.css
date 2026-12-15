@@ -2850,3 +2850,63 @@ section[id] {
     align-items: stretch;
   }
 }
+
+/* Top Product Demo Landing Layout */
+.demo-hero {
+  padding: 28px 0 40px;
+}
+
+.demo-hero-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+.demo-hero-copy {
+  max-width: 680px;
+}
+
+.demo-hero-copy .hero-title {
+  margin-bottom: 8px;
+}
+
+.demo-hero-copy .hero-subtitle {
+  margin-bottom: 0;
+}
+
+.demo-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.demo-hub {
+  margin-top: 0;
+}
+
+.demo-section-cta {
+  margin-top: 24px;
+}
+
+html[data-theme="light"] .sim-tabs {
+  background: rgba(20, 28, 24, 0.04);
+}
+
+html[data-theme="light"] .sim-tab-btn.active {
+  background: #ffffff;
+  box-shadow: var(--elev-1);
+}
+
+@media (max-width: 760px) {
+  .demo-hero {
+    padding: 20px 0 32px;
+  }
+  .demo-hub .sim-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+}
