@@ -91,7 +91,7 @@ function initThemeToggle() {
     document.documentElement.setAttribute('data-theme', theme);
     try { localStorage.setItem('velith-theme', theme); } catch (e) { /* ignore */ }
     toggle.setAttribute('aria-label', theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
-    if (meta) meta.setAttribute('content', theme === 'light' ? '#f3f4f3' : '#060708');
+    if (meta) meta.setAttribute('content', theme === 'light' ? '#f8fafc' : '#080c14');
   };
 
   apply(document.documentElement.getAttribute('data-theme') || 'dark');
