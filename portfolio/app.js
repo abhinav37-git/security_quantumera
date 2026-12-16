@@ -3,17 +3,16 @@ import { createRoot } from 'react-dom/client';
 import htm from 'htm';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Shield, ShieldAlert, ShieldCheck, Zap, Lock, Cpu, Network, Play,
-  Sparkles, Terminal, Download, ArrowRight, CheckCircle2, AlertTriangle,
-  X, Sun, Moon, Menu, Globe, Activity, Send, Layers
+  Shield, ShieldAlert, ShieldCheck, Zap, Lock, Network, Play,
+  Terminal, Download, Maximize2, Minimize2, AlertTriangle,
+  X, Activity, Send, Eye, Server, Check, Pin
 } from 'lucide-react';
 
 const html = htm.bind(React.createElement);
 const MDiv = motion.div;
-const MTr = motion.tr;
 
 /* -------------------------------------------------------------------------- */
-/* 1. Data & Threat / PQC Engines                                             */
+/* Engines & Sample Data                                                      */
 /* -------------------------------------------------------------------------- */
 
 const THREAT_PRESETS = [
@@ -21,45 +20,40 @@ const THREAT_PRESETS = [
     id: 'lockbit',
     label: 'LockBit Ransomware Gateway',
     domain: 'lockbit-leak.onion.to',
-    category: 'RANSOMWARE',
-    severity: 10,
-    badge: 'crit',
-    hint: 'Known ransomware leak/extortion endpoint—blocked before TCP socket opens.'
+    severity: '10/10',
+    tone: 'crit',
+    hint: 'Known ransomware extortion endpoint—blocked locally before socket opens.'
   },
   {
     id: 'phish',
     label: 'Fake Bank Login Page',
     domain: 'secure-banking-verify-login.com',
-    category: 'PHISHING',
-    severity: 6,
-    badge: 'warn',
-    hint: 'Mimics banking/login keywords on an untrusted host—prompts user first.'
+    severity: '6/10',
+    tone: 'warn',
+    hint: 'Mimics banking/login terms on an unverified host—prompts employee first.'
   },
   {
     id: 'dga',
     label: 'Botnet Random Domain (DGA)',
     domain: 'xkjh298fasd98f723kjhfa987sdf.biz',
-    category: 'DGA_ANOMALY',
-    severity: 9,
-    badge: 'crit',
+    severity: '9/10',
+    tone: 'crit',
     hint: 'High Shannon entropy algorithmic domain—dropped automatically on host.'
   },
   {
     id: 'emotet',
     label: 'Emotet C2 Beacon',
     domain: 'c2-beacon.darknet-rat.ru',
-    category: 'C2_SERVER',
-    severity: 10,
-    badge: 'crit',
-    hint: 'Local Radix Trie blocklist match—zero external DNS query sent.'
+    severity: '10/10',
+    tone: 'crit',
+    hint: 'Radix Trie local blocklist match—zero external DNS lookup sent.'
   },
   {
     id: 'safe',
     label: 'Trusted Engineering Site',
     domain: 'github.com',
-    category: 'BENIGN',
-    severity: 1,
-    badge: 'ok',
+    severity: '1/10',
+    tone: 'ok',
     hint: 'Trusted domain—passes Trie and entropy checks in <0.1ms.'
   }
 ];
@@ -97,10 +91,9 @@ function evaluateDomain(raw) {
     return {
       domain,
       action: 'AUTO_BLOCK',
-      state: 'block',
+      state: 'crit',
       severity: 10,
-      kicker: 'Blocked on Host',
-      title: 'Connection dropped before socket opened.',
+      title: 'Blocked on host before socket opened',
       why: `${domain} matched the in-memory Radix Trie blocklist. Answered locally with NXDOMAIN—zero packets left the device.`,
       detail: 'Radix Trie IOC match · NXDOMAIN',
       latency: `${ms}ms`
@@ -115,12 +108,11 @@ function evaluateDomain(raw) {
     return {
       domain,
       action: 'QUEUE_USER',
-      state: 'ask',
+      state: 'warn',
       severity: 6,
-      kicker: 'Prompt Employee',
-      title: 'Suspicious login page—asking user before opening.',
-      why: `${domain} uses sensitive login/banking wording on an unverified domain. Terminator Sec surfaces an interactive confirmation prompt instead of silently allowing.`,
-      detail: 'Lexical phishing heuristic · Prompt',
+      title: 'Suspicious login domain—prompting employee',
+      why: `${domain} borrows banking/login wording on an unverified host. Terminator Sec pauses the lookup and asks the employee first.`,
+      detail: 'Lexical phishing heuristic · Interactive Prompt',
       latency: `${ms}ms`
     };
   }
@@ -130,11 +122,10 @@ function evaluateDomain(raw) {
     return {
       domain,
       action: 'AUTO_BLOCK',
-      state: 'block',
+      state: 'crit',
       severity: 9,
-      kicker: 'Blocked · DGA Anomaly',
-      title: 'Machine-generated botnet domain stopped.',
-      why: `${domain} scored high lexical entropy (${ent.toFixed(2)} bits). Blocked locally as a likely Command & Control beacon.`,
+      title: 'Algorithmic DGA botnet domain stopped',
+      why: `${domain} scored high lexical entropy (${ent.toFixed(2)} bits). Blocked locally as a likely C2 beacon.`,
       detail: `Shannon entropy ${ent.toFixed(2)} > 3.85`,
       latency: `${ms}ms`
     };
@@ -144,26 +135,25 @@ function evaluateDomain(raw) {
   return {
     domain,
     action: 'ALLOW',
-    state: 'allow',
+    state: 'ok',
     severity: 1,
-    kicker: 'Allowed',
-    title: 'Clean domain resolved normally.',
-    why: `${domain} cleared the blocklist and lexical checks (entropy ${ent.toFixed(2)}). Forwarded to upstream resolver.`,
+    title: 'Clean domain resolved normally',
+    why: `${domain} cleared local blocklists and entropy heuristics (${ent.toFixed(2)}). Forwarded to upstream resolver.`,
     detail: `Clean · Entropy ${ent.toFixed(2)}`,
     latency: `${ms}ms`
   };
 }
 
 const CBOM_FINDINGS = [
-  { component: 'TLS API Gateway', algo: 'RSA-2048', usage: 'Session key exchange', status: 'Plan', badge: 'danger', rec: 'Place QuantumShield hybrid ML-KEM proxy in front—no backend rewrite.' },
-  { component: 'Firmware Updater', algo: 'ECDSA P-256', usage: 'Release code signing', status: 'Plan', badge: 'danger', rec: 'Upgrade signatures to ML-DSA-87 or stateful LMS (RFC 8554).' },
-  { component: 'Customer Database', algo: 'AES-128-GCM', usage: 'Data at rest', status: 'Watch', badge: 'warning', rec: 'Symmetric cipher—safe from Shor; bump to AES-256 on next cycle.' },
-  { component: 'Internal Trust Root', algo: 'RSA-4096', usage: 'Certificate Authority', status: 'Plan', badge: 'danger', rec: 'Issue dual ECDSA + ML-DSA-87 hybrid X.509 certificates.' },
-  { component: 'QuantumShield Edge', algo: 'X25519 + ML-KEM-768', usage: 'Post-quantum TLS edge', status: 'Ready', badge: 'success', rec: 'Already quantum-ready; protects legacy services behind the gateway.' }
+  { id: 'gw', component: 'TLS API Gateway', algo: 'RSA-2048', usage: 'Session key exchange', status: 'PLAN', tone: 'crit', rec: 'Place QuantumShield hybrid ML-KEM proxy in front—no backend rewrite.' },
+  { id: 'fw', component: 'Firmware Updater', algo: 'ECDSA P-256', usage: 'Release code signing', status: 'PLAN', tone: 'crit', rec: 'Upgrade signatures to ML-DSA-87 or stateful LMS (RFC 8554).' },
+  { id: 'db', component: 'Customer Database', algo: 'AES-128-GCM', usage: 'Data at rest', status: 'WATCH', tone: 'warn', rec: 'Symmetric cipher—safe from Shor; bump to AES-256 on next cycle.' },
+  { id: 'ca', component: 'Internal Trust Root', algo: 'RSA-4096', usage: 'Certificate Authority', status: 'PLAN', tone: 'crit', rec: 'Issue dual ECDSA + ML-DSA-87 hybrid X.509 certificates.' },
+  { id: 'edge', component: 'QuantumShield Edge', algo: 'X25519 + ML-KEM-768', usage: 'Post-quantum TLS edge', status: 'READY', tone: 'ok', rec: 'Already quantum-ready; shields legacy backends behind the gateway.' }
 ];
 
 const GRAPH_BASE_NODES = [
-  { id: 'terminator', label: 'Terminator Sec', kind: 'product', x: 150, y: 95, note: 'On-device DNS & endpoint agent blocking malicious connections in <10ms.' },
+  { id: 'terminator', label: 'Terminator Sec', kind: 'product', x: 150, y: 95, note: 'On-device DNS & endpoint guard blocking malicious connections in <10ms.' },
   { id: 'host', label: 'Employee Host', kind: 'place', x: 150, y: 235, note: 'All threat scoring runs locally—zero browsing logs leave the device.' },
   { id: 'blocklist', label: 'Radix Blocklist', kind: 'check', x: 370, y: 75, note: 'O(k) in-memory lookup blocking known ransomware and C2 servers instantly.' },
   { id: 'generated', label: 'Entropy / DGA', kind: 'check', x: 370, y: 195, note: 'Detects machine-generated malware domains using lexical entropy scoring.' },
@@ -191,89 +181,15 @@ const GRAPH_BASE_EDGES = [
   ['mldsa', 'ecc', 'upgrades']
 ];
 
-/* -------------------------------------------------------------------------- */
-/* 2. Animated Canvas Cyber Mesh Backdrop                                     */
-/* -------------------------------------------------------------------------- */
-
-function MeshCanvas({ pulseTone }) {
-  const canvasRef = useRef(null);
-  const toneRef = useRef(pulseTone);
-  toneRef.current = pulseTone;
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const ctx = canvas.getContext('2d');
-    let raf = 0;
-    let w = (canvas.width = window.innerWidth);
-    let h = (canvas.height = window.innerHeight);
-
-    const count = Math.min(48, Math.max(20, Math.floor(w / 32)));
-    const pts = Array.from({ length: count }, () => ({
-      x: Math.random() * w,
-      y: Math.random() * h,
-      vx: (Math.random() - 0.5) * 0.35,
-      vy: (Math.random() - 0.5) * 0.35,
-      r: 1.4 + Math.random() * 1.4
-    }));
-
-    const onResize = () => {
-      w = canvas.width = window.innerWidth;
-      h = canvas.height = window.innerHeight;
-    };
-    window.addEventListener('resize', onResize);
-
-    const render = () => {
-      ctx.clearRect(0, 0, w, h);
-      const isLight = document.documentElement.getAttribute('data-theme') === 'light';
-      const tone = toneRef.current;
-      const rgb = tone === 'crit' ? '244, 63, 94' : tone === 'warn' ? '245, 158, 11' : tone === 'cyan' ? '56, 189, 248' : '16, 185, 129';
-      const baseAlpha = isLight ? 0.16 : 0.28;
-
-      for (let i = 0; i < pts.length; i++) {
-        const p = pts[i];
-        if (!reduce) {
-          p.x += p.vx;
-          p.y += p.vy;
-          if (p.x < 0 || p.x > w) p.vx *= -1;
-          if (p.y < 0 || p.y > h) p.vy *= -1;
-        }
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${rgb}, ${baseAlpha + 0.15})`;
-        ctx.fill();
-
-        for (let j = i + 1; j < pts.length; j++) {
-          const q = pts[j];
-          const dx = p.x - q.x;
-          const dy = p.y - q.y;
-          const dist = Math.hypot(dx, dy);
-          if (dist < 145) {
-            ctx.beginPath();
-            ctx.moveTo(p.x, p.y);
-            ctx.lineTo(q.x, q.y);
-            ctx.strokeStyle = `rgba(${rgb}, ${(1 - dist / 145) * (isLight ? 0.12 : 0.18)})`;
-            ctx.lineWidth = 1;
-            ctx.stroke();
-          }
-        }
-      }
-      if (!reduce) raf = requestAnimationFrame(render);
-    };
-
-    render();
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener('resize', onResize);
-    };
-  }, []);
-
-  return html`<canvas ref=${canvasRef} className="mesh-canvas" aria-hidden="true" />`;
-}
+const TICKER_SEED = [
+  { tm: '08:15:01', msg: 'dns-proxy :5353 -> radix trie 500k IOCs loaded (0.04ms)', flag: false },
+  { tm: '08:15:04', msg: 'shield-proxy :8443 -> X25519_MLKEM768 hybrid handshake ready', flag: false },
+  { tm: '08:15:08', msg: 'cbom-scan -> RSA-2048 detected on api-gateway:443 (migration queued)', flag: true },
+  { tm: '08:15:12', msg: 'shield-ca -> dual ECDSA + ML-DSA-87 root active', flag: false }
+];
 
 /* -------------------------------------------------------------------------- */
-/* 3. Main Interactive Web App                                                */
+/* App Component                                                              */
 /* -------------------------------------------------------------------------- */
 
 function getInitialTab() {
@@ -286,46 +202,48 @@ function getInitialTab() {
 }
 
 function App() {
-  const [theme, setTheme] = useState(() => document.documentElement.getAttribute('data-theme') || 'dark');
   const [activeTab, setActiveTab] = useState(getInitialTab);
-  const [mobileMenu, setMobileMenu] = useState(false);
-  const [pulseTone, setPulseTone] = useState('ok');
-
-  // Floating UI states
+  const [clock, setClock] = useState(() => new Date().toTimeString().slice(0, 5));
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [toasts, setToasts] = useState([]);
   const [promptModal, setPromptModal] = useState(null);
   const [pilotOpen, setPilotOpen] = useState(false);
   const [tourRunning, setTourRunning] = useState(false);
 
+  // Live ticker state
+  const [eventCount, setEventCount] = useState(1428);
+  const [tickerIdx, setTickerIdx] = useState(0);
+  const [liveFeed, setLiveFeed] = useState(TICKER_SEED[0]);
+
   // Terminator Sec state
-  const [domainInput, setDomainInput] = useState('c2-beacon.darknet-rat.ru');
-  const [dnsRail, setDnsRail] = useState('idle');
+  const [domainInput, setDomainInput] = useState('lockbit-leak.onion.to');
   const [dnsResult, setDnsResult] = useState(null);
   const [dnsLogs, setDnsLogs] = useState([
-    { time: '00:00:00', action: 'READY', state: 'allow', detail: 'In-memory Radix Trie & DGA engine active. Zero cloud egress.', latency: '—' }
+    { time: '08:15:00', action: 'READY', state: 'ok', detail: 'In-memory Radix Trie & DGA engine active. Zero cloud egress.', latency: '0.04ms' }
   ]);
   const [dnsMetrics, setDnsMetrics] = useState({ checked: 0, blocked: 0 });
+  const [pinnedLog, setPinnedLog] = useState(0);
 
   // QuantumShield state
   const [handshakeRunning, setHandshakeRunning] = useState(false);
   const [handshakeOutput, setHandshakeOutput] = useState(null);
-  const [handshakeCount, setHandshakeCount] = useState(1428);
+  const [handshakeCount, setHandshakeCount] = useState(312);
   const [auditRunning, setAuditRunning] = useState(false);
   const [auditProgress, setAuditProgress] = useState(0);
-  const [auditStage, setAuditStage] = useState('idle');
   const [auditRows, setAuditRows] = useState([]);
+  const [pinnedAsset, setPinnedAsset] = useState('gw');
 
-  // Risk Graph state
+  // Graph state
   const [graphQuery, setGraphQuery] = useState('');
   const [graphAnswer, setGraphAnswer] = useState({
     title: 'Click any node or choose a question below',
-    why: 'Test a threat in Terminator Sec or run the QuantumShield audit first to stream live results directly into this topology.'
+    why: 'Run a check in Terminator Sec or run the QuantumShield audit first to stream live results straight into this map.'
   });
   const [hotNodes, setHotNodes] = useState(new Set());
   const [lastDnsNode, setLastDnsNode] = useState(null);
   const [hasAuditNodes, setHasAuditNodes] = useState(false);
 
-  // Contact form state
+  // Pilot Form state
   const [formState, setFormState] = useState({
     service: '2-week pilot walkthrough (Both products)',
     name: '',
@@ -337,6 +255,19 @@ function App() {
 
   const consoleRef = useRef(null);
 
+  useEffect(() => {
+    const t = window.setInterval(() => {
+      setClock(new Date().toTimeString().slice(0, 5));
+      setEventCount(c => c + Math.floor(Math.random() * 3 + 1));
+      setTickerIdx(i => {
+        const next = (i + 1) % TICKER_SEED.length;
+        setLiveFeed(TICKER_SEED[next]);
+        return next;
+      });
+    }, 3200);
+    return () => window.clearInterval(t);
+  }, []);
+
   const pushToast = (kind, title, msg) => {
     const id = Date.now() + Math.random();
     setToasts(prev => [...prev.slice(-2), { id, kind, title, msg }]);
@@ -345,47 +276,43 @@ function App() {
     }, 4200);
   };
 
-  const toggleTheme = () => {
-    const next = theme === 'dark' ? 'light' : 'dark';
-    setTheme(next);
-    document.documentElement.setAttribute('data-theme', next);
-    try { localStorage.setItem('velith-theme', next); } catch (e) {}
-    const meta = document.getElementById('theme-color');
-    if (meta) meta.setAttribute('content', next === 'light' ? '#f8fafc' : '#050811');
+  const toggleFullscreen = () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().then(() => setIsFullscreen(true)).catch(() => {});
+    } else {
+      document.exitFullscreen?.().then(() => setIsFullscreen(false)).catch(() => {});
+    }
   };
 
-  /* --- Terminator Sec Runner --- */
+  /* --- Terminator Sec --- */
   const runDomainCheck = (rawTarget, showModalIfFlagged = true) => {
     const res = evaluateDomain(rawTarget ?? domainInput);
     if (!res) return;
     setDomainInput(res.domain);
-    setDnsRail('intercept');
-    window.setTimeout(() => setDnsRail('score'), 140);
-    window.setTimeout(() => {
-      setDnsRail('done');
-      setDnsResult(res);
-      setDnsMetrics(m => ({
-        checked: m.checked + 1,
-        blocked: m.blocked + (res.action === 'ALLOW' ? 0 : 1)
-      }));
-      const time = new Date().toISOString().split('T')[1].slice(0, 8);
-      setDnsLogs(prev => [
-        { time, action: res.action, state: res.state, detail: `${res.domain} · ${res.detail}`, latency: res.latency },
-        ...prev.slice(0, 7)
-      ]);
-      setPulseTone(res.state === 'block' ? 'crit' : res.state === 'ask' ? 'warn' : 'ok');
-      setLastDnsNode(res);
+    setDnsResult(res);
+    setDnsMetrics(m => ({
+      checked: m.checked + 1,
+      blocked: m.blocked + (res.action === 'ALLOW' ? 0 : 1)
+    }));
+    const time = new Date().toTimeString().slice(0, 8);
+    setDnsLogs(prev => [
+      { time, action: res.action, state: res.state, detail: `${res.domain} · ${res.detail}`, latency: res.latency },
+      ...prev.slice(0, 6)
+    ]);
+    setPinnedLog(0);
+    setEventCount(c => c + 1);
+    setLiveFeed({ tm: time, msg: `${res.action} -> ${res.domain} (${res.latency})`, flag: res.action !== 'ALLOW' });
+    setLastDnsNode(res);
 
-      if (res.action === 'QUEUE_USER' && showModalIfFlagged) {
-        setPromptModal(res);
-      } else {
-        pushToast(
-          res.state === 'block' ? 'crit' : 'ok',
-          res.action === 'AUTO_BLOCK' ? `Blocked ${res.domain}` : `Allowed ${res.domain}`,
-          `${res.detail} (${res.latency})`
-        );
-      }
-    }, 320);
+    if (res.action === 'QUEUE_USER' && showModalIfFlagged) {
+      setPromptModal(res);
+    } else {
+      pushToast(
+        res.state === 'crit' ? 'crit' : 'ok',
+        res.action === 'AUTO_BLOCK' ? `Blocked ${res.domain}` : `Allowed ${res.domain}`,
+        `${res.detail} (${res.latency})`
+      );
+    }
   };
 
   const handlePromptDecision = (choice) => {
@@ -394,47 +321,43 @@ function App() {
     setPromptModal(null);
     pushToast(
       choice === 'block' ? 'crit' : 'ok',
-      choice === 'block' ? `Permanently Blocked ${d}` : `Allowed Once: ${d}`,
-      'Policy saved locally to host agent.'
+      choice === 'block' ? `Blocked ${d}` : `Allowed Once: ${d}`,
+      'Decision saved locally to host policy.'
     );
   };
 
-  /* --- QuantumShield Proxy Handshake --- */
+  /* --- QuantumShield --- */
   const runHybridHandshake = () => {
     if (handshakeRunning) return;
     setHandshakeRunning(true);
     setHandshakeOutput(null);
-    setPulseTone('cyan');
     window.setTimeout(() => {
       const ms = (1.35 + Math.random() * 0.45).toFixed(2);
       setHandshakeCount(c => c + 1);
       setHandshakeOutput(
-        `HTTP/2 200 OK\nServer: QuantumShield-AgileProxy/2.0\nTLS-Protocol: TLSv1.3 Post-Quantum Hybrid\nKey-Exchange: X25519_MLKEM768 (NIST FIPS 203)\nCipher-Suite: TLS_AES_256_GCM_SHA384\nHandshake-Time: ${ms}ms\nBackend-Target: http://legacy-core.internal:8080\nStatus: Legacy Backend Shielded (Zero Code Change)`
+        `HTTP/2 200 OK\nServer: QuantumShield-AgileProxy/2.0\nTLS-Protocol: TLSv1.3 Post-Quantum Hybrid\nKey-Exchange: X25519_MLKEM768 (NIST FIPS 203)\nCipher-Suite: TLS_AES_256_GCM_SHA384\nHandshake-Duration: ${ms}ms\nBackend-Target: http://legacy-core.internal:8080\nStatus: Legacy Backend Shielded (Zero Code Change)`
       );
       setHandshakeRunning(false);
-      pushToast('cyan', 'Hybrid TLS Negotiated', `X25519 + ML-KEM-768 completed in ${ms}ms`);
-    }, 620);
+      setEventCount(c => c + 1);
+      setLiveFeed({ tm: new Date().toTimeString().slice(0, 8), msg: `X25519_MLKEM768 handshake OK (${ms}ms)`, flag: false });
+      pushToast('sky', 'Hybrid TLS Negotiated', `X25519 + ML-KEM-768 completed in ${ms}ms`);
+    }, 550);
   };
 
-  /* --- QuantumShield CBOM Audit --- */
   const runCbomAudit = () => {
     if (auditRunning) return;
     setAuditRunning(true);
     setAuditRows([]);
-    setAuditProgress(15);
-    setAuditStage('repos');
-    setPulseTone('cyan');
-
-    window.setTimeout(() => { setAuditProgress(45); setAuditStage('images'); }, 240);
-    window.setTimeout(() => { setAuditProgress(75); setAuditStage('tls'); }, 500);
+    setAuditProgress(20);
+    window.setTimeout(() => setAuditProgress(55), 220);
+    window.setTimeout(() => setAuditProgress(85), 460);
     window.setTimeout(() => {
       setAuditProgress(100);
-      setAuditStage('done');
       setAuditRows(CBOM_FINDINGS);
       setAuditRunning(false);
       setHasAuditNodes(true);
       pushToast('ok', 'CBOM Audit Complete', '3 systems flagged for drop-in proxy upgrade; 1 edge ready.');
-    }, 820);
+    }, 740);
   };
 
   const downloadCycloneDx = () => {
@@ -453,10 +376,7 @@ function App() {
         name: item.component,
         cryptoProperties: {
           assetType: 'algorithm',
-          algorithmProperties: {
-            name: item.algo,
-            postQuantumReady: item.status === 'Ready'
-          }
+          algorithmProperties: { name: item.algo, postQuantumReady: item.status === 'READY' }
         },
         remediation: item.rec,
         posture: item.status
@@ -474,13 +394,12 @@ function App() {
     pushToast('ok', 'Exported CycloneDX 1.6', 'Downloaded quantumshield-cyclonedx-cbom.json');
   };
 
-  /* --- 1-Click Guided Auto-Tour --- */
   const runGuidedTour = () => {
     if (tourRunning) return;
     setTourRunning(true);
     consoleRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     setActiveTab('terminator');
-    runDomainCheck('c2-beacon.darknet-rat.ru', false);
+    runDomainCheck('lockbit-leak.onion.to', false);
 
     window.setTimeout(() => {
       setActiveTab('quantum');
@@ -490,10 +409,10 @@ function App() {
     window.setTimeout(() => {
       runCbomAudit();
       setTourRunning(false);
-    }, 2600);
+    }, 2500);
   };
 
-  /* --- Graph Computed Nodes & Q&A --- */
+  /* --- Graph Computed --- */
   const graphData = useMemo(() => {
     const nodes = new Map(GRAPH_BASE_NODES.map(n => [n.id, n]));
     const edges = GRAPH_BASE_EDGES.map(([from, to, label]) => ({ from, to, label }));
@@ -511,7 +430,7 @@ function App() {
       nodes.set('decision:last', {
         id: 'decision:last',
         label: lastDnsNode.action,
-        kind: lastDnsNode.state === 'allow' ? 'ready' : 'concern',
+        kind: lastDnsNode.state === 'ok' ? 'ready' : 'concern',
         x: 830,
         y: 115,
         note: lastDnsNode.why
@@ -527,13 +446,13 @@ function App() {
         nodes.set(id, {
           id,
           label: f.component,
-          kind: f.status === 'Ready' ? 'ready' : 'name',
+          kind: f.status === 'READY' ? 'ready' : 'name',
           x: 145 + idx * 170,
           y: 635,
           note: `${f.component} uses ${f.algo} (${f.usage}). ${f.rec}`
         });
         edges.push({ from: 'quantum', to: id, label: 'audited' });
-        edges.push({ from: id, to: algoId, label: f.status === 'Ready' ? 'protected' : 'uses' });
+        edges.push({ from: id, to: algoId, label: f.status === 'READY' ? 'protected' : 'uses' });
       });
     }
 
@@ -549,11 +468,11 @@ function App() {
     if (/last|blocked|link/.test(lower)) {
       if (!lastDnsNode) {
         setHotNodes(new Set(['terminator', 'host', 'blocklist', 'generated', 'wording']));
-        setGraphAnswer({ title: 'No domain tested yet', why: 'Run a check in Threat Guard first, and it will link straight into this graph.' });
+        setGraphAnswer({ title: 'No domain tested yet', why: 'Run a check in Terminator Sec first and it will link straight into this graph.' });
         return;
       }
       setHotNodes(new Set(['query:last', 'decision:last', 'blocklist', 'generated', 'wording']));
-      setGraphAnswer({ title: `${lastDnsNode.domain} → ${lastDnsNode.action}`, why: lastDnsNode.why });
+      setGraphAnswer({ title: `${lastDnsNode.domain} -> ${lastDnsNode.action}`, why: lastDnsNode.why });
       return;
     }
 
@@ -575,19 +494,17 @@ function App() {
       return;
     }
 
-    const match = Array.from(graphData.nodes.values()).find(n =>
-      `${n.label} ${n.note}`.toLowerCase().includes(lower.split(' ')[0])
-    );
+    const match = Array.from(graphData.nodes.values()).find(n => `${n.label} ${n.note}`.toLowerCase().includes(lower.split(' ')[0]));
     if (match) {
       setHotNodes(new Set([match.id]));
       setGraphAnswer({ title: match.label, why: match.note });
     } else {
       setHotNodes(new Set());
-      setGraphAnswer({ title: 'Try clicking a node or preset question', why: 'Ask about quantum exposure, what to fix first, or the last blocked link.' });
+      setGraphAnswer({ title: 'Click a node or pick a question', why: 'Ask about quantum exposure, what to fix first, or the last blocked domain.' });
     }
   };
 
-  /* --- Pilot / Contact Submission --- */
+  /* --- Contact Form --- */
   const handleFormSubmit = async (e) => {
     e.preventDefault();
     setSubmitting(true);
@@ -600,329 +517,364 @@ function App() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setFormFeedback({ kind: 'err', text: data.error || 'Could not send right now. Please try again shortly.' });
+        setFormFeedback({ kind: 'crit', text: data.error || 'Could not send right now. Please try again.' });
       } else {
-        setFormFeedback({ kind: 'ok', text: `Request received—we will reply to ${formState.email} within 4 business hours.` });
+        setFormFeedback({ kind: 'good', text: `Request sent—we will reply to ${formState.email} within 4 business hours.` });
         setFormState(s => ({ ...s, name: '', email: '', message: '' }));
-        pushToast('ok', 'Pilot Request Sent', 'We will get back to you within 4 business hours.');
+        pushToast('ok', 'Pilot Request Sent', 'Reply within 4 business hours.');
       }
     } catch {
-      setFormFeedback({ kind: 'err', text: 'Network error sending request. Please try again.' });
+      setFormFeedback({ kind: 'crit', text: 'Network error sending request.' });
     } finally {
       setSubmitting(false);
     }
   };
 
-  const activePresetHint = THREAT_PRESETS.find(p => p.domain === domainInput.trim().toLowerCase())?.hint
-    || 'Press "Check Risk" to evaluate this domain locally on-device.';
+  const progressPct = activeTab === 'terminator'
+    ? (dnsMetrics.checked > 0 ? 100 : 34)
+    : activeTab === 'quantum'
+    ? (auditRows.length > 0 ? 100 : handshakeOutput ? 68 : 34)
+    : 100;
 
   return html`
-    <div className="app-shell">
-      <${MeshCanvas} pulseTone=${pulseTone} />
-
-      <!-- IN-FLOW HEADER (position: relative) -->
+    <div>
+      <!-- IN-FLOW TOP BAR (position: relative) -->
       <header className="topbar">
-        <div className="topbar-inner">
-          <a href="#top" className="brand-emblem" aria-label="Home">
-            <span className="emblem-box"><${Shield} size=${18} /></span>
-            <span className="live-pill mono"><span className="pulse-dot" /> WORKING MVP</span>
-          </a>
-
-          <nav className=${`top-nav ${mobileMenu ? 'is-open' : ''}`}>
-            <button type="button" className=${`nav-chip ${activeTab === 'terminator' ? 'is-active' : ''}`} onClick=${() => { setActiveTab('terminator'); setMobileMenu(false); }}>
-              <${ShieldAlert} size=${14} /> Threat Guard
-            </button>
-            <button type="button" className=${`nav-chip ${activeTab === 'quantum' ? 'is-active' : ''}`} onClick=${() => { setActiveTab('quantum'); setMobileMenu(false); }}>
-              <${Lock} size=${14} /> Quantum Proxy
-            </button>
-            <button type="button" className=${`nav-chip ${activeTab === 'graph' ? 'is-active' : ''}`} onClick=${() => { setActiveTab('graph'); setMobileMenu(false); }}>
-              <${Network} size=${14} /> Risk Map
-            </button>
-          </nav>
-
-          <div className="top-actions">
-            <button type="button" className="btn btn-primary btn-sm" onClick=${() => setPilotOpen(true)}>
-              Book 2-Week Pilot <${ArrowRight} size=${14} />
-            </button>
-            <button type="button" className="icon-btn" onClick=${toggleTheme} aria-label="Toggle theme">
-              ${theme === 'dark' ? html`<${Sun} size=${16} />` : html`<${Moon} size=${16} />`}
-            </button>
-            <button type="button" className="icon-btn mobile-only" onClick=${() => setMobileMenu(m => !m)} aria-label="Menu">
-              ${mobileMenu ? html`<${X} size=${16} />` : html`<${Menu} size=${16} />`}
-            </button>
+        <a href="#top" className="brand" aria-label="Security Operations Hub">
+          <span className="brand-mark"><${Eye} size=${20} /></span>
+          <div>
+            <p className="brand-eyebrow">Security Operations Hub</p>
+            <p className="brand-sub">Terminator Sec & QuantumShield</p>
           </div>
+        </a>
+        <div className="topbar-right">
+          <span className="clock" aria-label="Local time">${clock}</span>
+          <span className="pill ok"><i className="dot pulse" /> MVP Online</span>
+          <button type="button" className="ghost-btn" onClick=${toggleFullscreen}>
+            ${isFullscreen ? html`<${Minimize2} size=${15} />` : html`<${Maximize2} size=${15} />`}
+            ${isFullscreen ? 'Exit' : 'Fullscreen'}
+          </button>
+          <button type="button" className="cta-pill-btn" onClick=${() => setPilotOpen(true)}>
+            <${Send} size=${14} /> Book Pilot
+          </button>
         </div>
       </header>
 
-      <!-- HERO COMMAND STAGE + FLOATING MINI-DEMOS -->
-      <main className="main-stage" id="top">
-        <section className="hero-stage">
-          <div className="hero-copy">
-            <span className="stage-badge mono"><${Sparkles} size=${13} /> Interactive Security Sandbox · No Install Required</span>
-            <h1>Cyber defense & post-quantum trust, live.</h1>
-            <p>Experience both built products directly in your browser—real-time endpoint threat blocking and zero-rewrite post-quantum encryption.</p>
+      <main className="page" id="top">
+        <!-- CASE / PRODUCT HEADER CARD -->
+        <section className="card case-header" aria-label="Product summary">
+          <div className="case-top">
+            <div>
+              <p className="case-eyebrow">Interactive Product Demo · Built & Pilot-Ready</p>
+              <h1 className="case-title">Endpoint defense & post-quantum trust</h1>
+              <span className="case-sub"><i /> Live interactive console</span>
+            </div>
+            <div className="case-actions">
+              <button type="button" className="primary-button" onClick=${runGuidedTour} disabled=${tourRunning}>
+                <${Play} size=${15} /> ${tourRunning ? 'Running Tour…' : 'Run 1-Click Auto Demo'}
+              </button>
+              <button type="button" className="secondary-button" onClick=${() => setPilotOpen(true)}>
+                Request 2-Week Pilot
+              </button>
+            </div>
           </div>
 
-          <!-- 3 FLOATING INTERACTIVE WIDGETS -->
-          <div className="floating-deck">
-            <${MDiv} className="float-widget float-widget--green" whileHover=${{ y: -4 }} transition=${{ type: 'spring', stiffness: 320, damping: 22 }}>
-              <div className="float-head">
-                <span className="float-tag mono"><${Activity} size=${13} /> Terminator Sec</span>
-                <span className="float-stat mono">&lt;0.1ms</span>
-              </div>
-              <p className="float-desc">Stops malware & phishing links on devices before sockets open.</p>
-              <button type="button" className="float-cta" onClick=${() => { setActiveTab('terminator'); runDomainCheck('lockbit-leak.onion.to', false); }}>
-                <${Zap} size=${14} /> Test Ransomware Block
-              </button>
-            </${MDiv}>
+          <div className="case-meta">
+            <div>
+              <div className="meta-k">Engineering Stage</div>
+              <div className="meta-v">Working Go, Python & Next.js MVP</div>
+            </div>
+            <div>
+              <div className="meta-k">Deployment Model</div>
+              <div className="meta-v">On-Device Agent + Drop-in Proxy</div>
+            </div>
+            <div>
+              <div className="meta-k">Commercial Focus</div>
+              <div className="meta-v">Open for First Pilot Customers</div>
+            </div>
+          </div>
 
-            <${MDiv} className="float-widget float-widget--cyan" whileHover=${{ y: -4 }} transition=${{ type: 'spring', stiffness: 320, damping: 22 }}>
-              <div className="float-head">
-                <span className="float-tag mono"><${Lock} size=${13} /> QuantumShield</span>
-                <span className="float-stat mono">FIPS 203</span>
-              </div>
-              <p className="float-desc">Shields legacy apps with hybrid X25519 + ML-KEM-768 TLS.</p>
-              <button type="button" className="float-cta float-cta--cyan" onClick=${() => { setActiveTab('quantum'); runHybridHandshake(); }}>
-                <${Zap} size=${14} /> Ping PQC Proxy
-              </button>
-            </${MDiv}>
-
-            <${MDiv} className="float-widget float-widget--accent" whileHover=${{ y: -4 }} transition=${{ type: 'spring', stiffness: 320, damping: 22 }}>
-              <div className="float-head">
-                <span className="float-tag mono"><${Layers} size=${13} /> Full Walkthrough</span>
-                <span className="float-stat mono">30 sec</span>
-              </div>
-              <p className="float-desc">Auto-play threat blocking, hybrid handshake & CBOM audit.</p>
-              <button type="button" className="float-cta float-cta--solid" onClick=${runGuidedTour} disabled=${tourRunning}>
-                <${Play} size=${14} /> ${tourRunning ? 'Running Tour…' : 'Run Auto-Demo'}
-              </button>
-            </${MDiv}>
+          <div className="case-notice">
+            <${ShieldCheck} size=${16} />
+            <span>
+              <strong>Two built controls in one hub:</strong> Test sub-10ms local DNS threat blocking in <b>Terminator Sec</b>, or run a live NIST FIPS 203 (<code>X25519_MLKEM768</code>) handshake &amp; CBOM audit in <b>QuantumShield</b>.
+            </span>
           </div>
         </section>
 
-        <!-- MAIN GLASSMORPHIC APP WORKSPACE -->
-        <section className="workspace-frame" ref=${consoleRef}>
-          <div className="workspace-bar">
-            <div className="win-dots" aria-hidden="true"><span /><span /><span /></div>
-            <div className="seg-tabs" role="tablist">
-              <button type="button" role="tab" aria-selected=${activeTab === 'terminator'} className=${`seg-btn ${activeTab === 'terminator' ? 'is-active' : ''}`} onClick=${() => setActiveTab('terminator')}>
-                <${ShieldAlert} size=${15} />
-                <span>Terminator Sec</span>
-              </button>
-              <button type="button" role="tab" aria-selected=${activeTab === 'quantum'} className=${`seg-btn ${activeTab === 'quantum' ? 'is-active' : ''}`} onClick=${() => setActiveTab('quantum')}>
-                <${Lock} size=${15} />
-                <span>QuantumShield</span>
-              </button>
-              <button type="button" role="tab" aria-selected=${activeTab === 'graph'} className=${`seg-btn ${activeTab === 'graph' ? 'is-active' : ''}`} onClick=${() => setActiveTab('graph')}>
-                <${Network} size=${15} />
-                <span>Risk Map</span>
-              </button>
+        <!-- MAIN INTERACTIVE CONSOLE CARD -->
+        <section className="card" id="console-card">
+          <div className="card-head">
+            <div className="card-head-left">
+              <${Terminal} size=${16} />
+              <span className="label">Operations Console</span>
             </div>
-            <button type="button" className="btn btn-ghost btn-sm hide-mobile" onClick=${() => setPilotOpen(true)}>
-              Pilot Ready
+            <div className="op-progress">
+              <span className="op-step">${activeTab === 'terminator' ? 'Module 01 / 03' : activeTab === 'quantum' ? 'Module 02 / 03' : 'Module 03 / 03'}</span>
+              <div className="op-track"><span style=${{ width: `${progressPct}%` }} /></div>
+              <span className="op-pct">${progressPct}%</span>
+            </div>
+          </div>
+
+          <!-- STEPPER NAVIGATION -->
+          <div className="stepper" role="tablist" aria-label="Console modules">
+            <button type="button" role="tab" aria-selected=${activeTab === 'terminator'} className=${`st ${activeTab === 'terminator' ? 'current' : ''}`} onClick=${() => setActiveTab('terminator')}>
+              <span className="st-badge">01</span>
+              <span className="st-name">Terminator Sec · Threat Guard</span>
+            </button>
+            <button type="button" role="tab" aria-selected=${activeTab === 'quantum'} className=${`st ${activeTab === 'quantum' ? 'current' : ''}`} onClick=${() => setActiveTab('quantum')}>
+              <span className="st-badge">02</span>
+              <span className="st-name">QuantumShield · PQC Proxy & CBOM</span>
+            </button>
+            <button type="button" role="tab" aria-selected=${activeTab === 'graph'} className=${`st ${activeTab === 'graph' ? 'current' : ''}`} onClick=${() => setActiveTab('graph')}>
+              <span className="st-badge">03</span>
+              <span className="st-name">Unified Risk Topology</span>
             </button>
           </div>
 
-          <div className="workspace-content">
+          <div className="scene-host" ref=${consoleRef}>
+            <!-- ANIMATED TELEMETRY INGESTION HUB SVG -->
+            <div className="flow-box">
+              <svg className="hub-svg" viewBox="0 0 820 130" role="img" aria-label="Live data path from endpoints through Terminator Sec and QuantumShield">
+                <line x1="170" y1="35" x2="390" y2="65" className="hub-bus alert" />
+                <line x1="170" y1="95" x2="390" y2="65" className="hub-bus" />
+                <line x1="430" y1="65" x2="650" y2="35" className="hub-bus sky" />
+                <line x1="430" y1="65" x2="650" y2="95" className="hub-bus" />
+
+                <circle cx="170" cy="35" r="3.5" className="pk amber pk-r" />
+                <circle cx="170" cy="95" r="3.5" className="pk pk-r" />
+                <circle cx="430" cy="65" r="3.5" className="pk sky pk-r" />
+                <circle cx="650" cy="95" r="3.5" className="pk pk-l" />
+
+                <g className="hub-node alert">
+                  <rect x="16" y="14" width="154" height="42" rx="8" className="hub-chip" />
+                  <text x="28" y="32" className="hub-lbl">ENDPOINT DNS</text>
+                  <text x="28" y="46" className="hub-sub">UDP / TCP / DoH :5353</text>
+                </g>
+                <g className="hub-node">
+                  <rect x="16" y="74" width="154" height="42" rx="8" className="hub-chip" />
+                  <text x="28" y="92" className="hub-lbl">RADIX + DGA</text>
+                  <text x="28" y="106" className="hub-sub">500k IOCs &lt; 0.1ms</text>
+                </g>
+
+                <rect x="330" y="34" width="160" height="62" rx="12" className="hub-core" />
+                <text x="410" y="62" textAnchor="middle" className="hub-core-t">ACTIVE GUARD</text>
+                <text x="410" y="79" textAnchor="middle" className="hub-core-s">ZERO CLOUD TELEMETRY</text>
+
+                <g className="hub-node sky">
+                  <rect x="650" y="14" width="154" height="42" rx="8" className="hub-chip" />
+                  <text x="662" y="32" className="hub-lbl">HYBRID PROXY</text>
+                  <text x="662" y="46" className="hub-sub">X25519 + ML-KEM-768</text>
+                </g>
+                <g className="hub-node">
+                  <rect x="650" y="74" width="154" height="42" rx="8" className="hub-chip" />
+                  <text x="662" y="92" className="hub-lbl">SHIELD CA &amp; SIGN</text>
+                  <text x="662" y="106" className="hub-sub">ML-DSA-87 · RFC 8554 LMS</text>
+                </g>
+              </svg>
+
+              <div className="ingest">
+                <div className="ingest-count">
+                  ${eventCount.toLocaleString()}
+                  <small>Events Checked</small>
+                </div>
+                <div className="ingest-feed">
+                  <div className=${`ingest-line ${liveFeed.flag ? 'flag' : ''}`}>
+                    <span className="tm">[${liveFeed.tm}]</span> ${liveFeed.msg}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="scene-divider" />
+
+            <!-- TAB 1: TERMINATOR SEC -->
             <${AnimatePresence} mode="wait">
               ${activeTab === 'terminator' && html`
-                <${MDiv} key="tab-term" initial=${{ opacity: 0, y: 8 }} animate=${{ opacity: 1, y: 0 }} exit=${{ opacity: 0, y: -8 }} transition=${{ duration: 0.2 }}>
-                  <div className="tab-banner">
-                    <div>
-                      <h2>Endpoint & DNS Threat Playground</h2>
-                      <p>Inspects outbound connections locally on the host in under 10ms—zero browsing telemetry sent to external servers.</p>
-                    </div>
-                    <div className="rail-pills">
-                      <span className=${`rail-pill ${dnsRail !== 'idle' ? 'is-on' : ''}`}>1. Intercept</span>
-                      <span className=${`rail-pill ${dnsRail === 'score' || dnsRail === 'done' ? 'is-on' : ''}`}>2. Score</span>
-                      <span className=${`rail-pill ${dnsRail === 'done' ? 'is-on' : ''}`}>3. Act</span>
-                    </div>
-                  </div>
+                <${MDiv} key="term" initial=${{ opacity: 0, y: 8 }} animate=${{ opacity: 1, y: 0 }} exit=${{ opacity: 0, y: -6 }} transition=${{ duration: 0.2 }}>
+                  <p className="scene-number">Module 01 · On-Device Endpoint Guard</p>
+                  <h2 className="scene-title">Intercept suspicious domains before the socket opens</h2>
+                  <p className="scene-lead">Select a real-world threat scenario or enter any domain below. Every decision runs locally on the host in under 1 millisecond.</p>
 
-                  <div className="app-grid">
-                    <div className="panel-col">
-                      <div className="input-group">
-                        <label className="mono field-lbl">Target Domain / Connection</label>
-                        <div className="input-join">
-                          <input type="text" className="app-input" value=${domainInput} onInput=${e => setDomainInput(e.target.value)} onKeyDown=${e => e.key === 'Enter' && runDomainCheck()} placeholder="Type any domain..." />
-                          <button type="button" className="btn btn-accent" onClick=${() => runDomainCheck()}>
-                            <${Zap} size=${15} /> Evaluate
-                          </button>
-                        </div>
-                        <span className="hint-line">${activePresetHint}</span>
+                  <div className="inv-grid">
+                    <div>
+                      <div className="input-row">
+                        <input
+                          type="text"
+                          className="soc-input"
+                          value=${domainInput}
+                          onInput=${e => setDomainInput(e.target.value)}
+                          onKeyDown=${e => e.key === 'Enter' && runDomainCheck()}
+                          placeholder="Enter domain to test..."
+                        />
+                        <button type="button" className="primary-button" onClick=${() => runDomainCheck()}>
+                          <${Zap} size=${15} /> Score
+                        </button>
                       </div>
 
-                      <div className="preset-list">
+                      <div className="choices">
                         ${THREAT_PRESETS.map(p => html`
-                          <button key=${p.id} type="button" className=${`scenario-card ${domainInput.toLowerCase() === p.domain ? 'is-selected' : ''}`} onClick=${() => runDomainCheck(p.domain, true)}>
-                            <div className="sc-top">
-                              <span className="sc-title"><span className=${`dot dot--${p.badge}`} /> ${p.label}</span>
-                              <span className=${`sev-tag sev--${p.badge} mono`}>${p.severity}/10</span>
+                          <button
+                            key=${p.id}
+                            type="button"
+                            className=${`choice ${domainInput.toLowerCase() === p.domain ? 'is-active' : ''}`}
+                            onClick=${() => runDomainCheck(p.domain, true)}
+                          >
+                            <div className="choice-top">
+                              <strong>${p.label}</strong>
+                              <span className=${`pill sm ${p.tone}`}>${p.severity}</span>
                             </div>
-                            <div className="sc-domain mono">${p.domain}</div>
+                            <span className="sub">${p.domain}</span>
                           </button>
                         `)}
                       </div>
-
-                      <div className="hud-kpis">
-                        <div className="hud-kpi"><span className="mono">Evaluated</span><strong>${dnsMetrics.checked}</strong></div>
-                        <div className="hud-kpi"><span className="mono">Stopped / Flagged</span><strong>${dnsMetrics.blocked}</strong></div>
-                        <div className="hud-kpi"><span className="mono">Cloud Egress</span><strong className="text-ok">0 KB</strong></div>
-                      </div>
                     </div>
 
-                    <div className="panel-col">
-                      <${MDiv} key=${dnsResult ? dnsResult.domain + dnsResult.latency : 'idle'} initial=${{ scale: 0.98, opacity: 0.7 }} animate=${{ scale: 1, opacity: 1 }} className=${`decision-hud state-${dnsResult?.state || 'idle'}`}>
-                        <div className="hud-top">
-                          <span className="hud-kicker mono">${dnsResult ? dnsResult.kicker : 'Awaiting Query'}</span>
-                          ${dnsResult && html`<span className="hud-ms mono">${dnsResult.latency}</span>`}
+                    <div>
+                      <div className="summary">
+                        <div>
+                          <span className="lbl">Checked</span>
+                          <span className="val">${dnsMetrics.checked} queries</span>
                         </div>
-                        <h3>${dnsResult ? dnsResult.title : 'Select a threat card or click Evaluate.'}</h3>
-                        <p>${dnsResult ? dnsResult.why : 'Malware & botnet domains drop instantly. Fake banking logins trigger a floating employee confirmation modal.'}</p>
-                        ${dnsResult && html`
-                          <div className="sev-bar-wrap">
-                            <span className="mono">Severity ${dnsResult.severity}/10</span>
-                            <div className="sev-track"><div className="sev-fill" style=${{ width: `${dnsResult.severity * 10}%` }} /></div>
-                          </div>
-                        `}
-                      </${MDiv}>
+                        <div className="warn-tile">
+                          <span className="lbl">Stopped / Flagged</span>
+                          <span className="val">${dnsMetrics.blocked} threats</span>
+                        </div>
+                        <div>
+                          <span className="lbl">Cloud Egress</span>
+                          <span className="val">0 KB</span>
+                        </div>
+                      </div>
 
-                      <div className="terminal-box">
-                        <div className="term-head">
-                          <span className="mono"><${Terminal} size=${13} /> Host Enforcement Stream</span>
-                          <span className="mono badge-ok">LOCAL ENGINE</span>
+                      ${dnsResult ? html`
+                        <div className=${`feedback ${dnsResult.state === 'crit' ? 'crit' : dnsResult.state === 'warn' ? 'try' : 'good'}`}>
+                          <span className="fi">${dnsResult.state === 'ok' ? '✓' : '!'}</span>
+                          <p><strong>${dnsResult.action} (${dnsResult.latency}):</strong> ${dnsResult.why}</p>
                         </div>
-                        <div className="term-body">
-                          ${dnsLogs.map((l, idx) => html`
-                            <div key=${idx} className="term-row">
-                              <span className="t-time mono">${l.time}</span>
-                              <span className=${`t-act mono act--${l.state}`}>${l.action}</span>
-                              <span className="t-det">${l.detail}</span>
-                              <span className="t-ms mono">${l.latency}</span>
-                            </div>
-                          `)}
+                      ` : html`
+                        <div className="feedback info">
+                          <span className="fi">i</span>
+                          <p>Click any threat card or press <strong>Score</strong> to observe sub-millisecond host enforcement. Phishing lookalikes trigger an interactive employee prompt.</p>
                         </div>
+                      `}
+
+                      <div className="timeline" aria-label="Enforcement timeline">
+                        ${dnsLogs.map((l, idx) => html`
+                          <button key=${idx} type="button" className=${`tl-row ${pinnedLog === idx ? 'pinned' : ''}`} onClick=${() => setPinnedLog(idx)}>
+                            <span className=${`tl-time ${l.state}`}>${l.time}</span>
+                            <span className="tl-copy">
+                              <span className="fr">${l.action} · ${l.latency}</span>
+                              <span className="to">${l.detail}</span>
+                            </span>
+                            <span className="tl-pin"><${Pin} size=${11} /> ${pinnedLog === idx ? 'Pinned' : 'Log'}</span>
+                          </button>
+                        `)}
                       </div>
                     </div>
                   </div>
                 </${MDiv}>
               `}
 
+              <!-- TAB 2: QUANTUMSHIELD -->
               ${activeTab === 'quantum' && html`
-                <${MDiv} key="tab-q" initial=${{ opacity: 0, y: 8 }} animate=${{ opacity: 1, y: 0 }} exit=${{ opacity: 0, y: -8 }} transition=${{ duration: 0.2 }}>
-                  <div className="tab-banner">
-                    <div>
-                      <h2>QuantumShield · Hybrid TLS Proxy & CBOM Studio</h2>
-                      <p>Find vulnerable classical RSA/ECC locks and shield legacy apps behind NIST FIPS 203 (ML-KEM-768) with zero application rewrites.</p>
-                    </div>
-                    <div className="banner-btns">
-                      <button type="button" className="btn btn-cyan" onClick=${runHybridHandshake} disabled=${handshakeRunning}>
-                        <${Zap} size=${15} /> ${handshakeRunning ? 'Negotiating ML-KEM…' : 'Test Hybrid Handshake'}
-                      </button>
-                      <button type="button" className="btn btn-accent" onClick=${runCbomAudit} disabled=${auditRunning}>
-                        <${Play} size=${15} /> ${auditRunning ? 'Scanning…' : 'Run CBOM Audit'}
-                      </button>
-                    </div>
-                  </div>
+                <${MDiv} key="quant" initial=${{ opacity: 0, y: 8 }} animate=${{ opacity: 1, y: 0 }} exit=${{ opacity: 0, y: -6 }} transition=${{ duration: 0.2 }}>
+                  <p className="scene-number">Module 02 · Post-Quantum Migration Suite</p>
+                  <h2 className="scene-title">Audit classical encryption & test hybrid ML-KEM-768 TLS</h2>
+                  <p className="scene-lead">Shield legacy applications against "Harvest Now, Decrypt Later" without rewriting backend code.</p>
 
-                  <!-- ANIMATED HANDSHAKE PACKET FLOW -->
-                  <div className="proxy-flow">
-                    <div className="flow-node">
-                      <span className="mono">Client Browsers</span>
-                      <strong>Classical + PQC</strong>
-                    </div>
-                    <div className=${`flow-wire ${handshakeRunning || handshakeOutput ? 'is-live' : ''}`}><span className="packet-dot" /></div>
-                    <div className="flow-node flow-node--core">
-                      <span className="mono">QuantumShield Edge</span>
-                      <strong>X25519 + ML-KEM-768</strong>
-                    </div>
-                    <div className=${`flow-wire ${handshakeRunning || handshakeOutput ? 'is-live' : ''}`}><span className="packet-dot" /></div>
-                    <div className="flow-node">
-                      <span className="mono">Legacy Backend</span>
-                      <strong>Zero Code Change</strong>
-                    </div>
-                  </div>
-
-                  ${handshakeOutput && html`
-                    <${MDiv} initial=${{ opacity: 0, height: 0 }} animate=${{ opacity: 1, height: 'auto' }} className="handshake-term">
-                      <div className="term-head">
-                        <span className="mono"><${CheckCircle2} size=${13} /> Live Hybrid TLS Handshake Trace (#${handshakeCount})</span>
-                        <span className="mono badge-ok">NIST FIPS 203</span>
-                      </div>
-                      <pre>${handshakeOutput}</pre>
-                    </${MDiv}>
-                  `}
-
-                  <div className="hud-kpis hud-kpis--mb">
-                    <div className="hud-kpi"><span className="mono">Key Exchange</span><strong>X25519_MLKEM768</strong></div>
-                    <div className="hud-kpi"><span className="mono">Exposed Systems</span><strong>${auditRows.length ? '3 Systems' : '—'}</strong></div>
-                    <div className="hud-kpi"><span className="mono">Shielded Edges</span><strong className="text-ok">${auditRows.length ? '1 Active' : `${handshakeCount} Handshakes`}</strong></div>
-                  </div>
-
-                  <div className="audit-bar">
-                    <span className="mono">${auditStage === 'idle' ? 'Click "Run CBOM Audit" to inspect sample enterprise infrastructure.' : auditStage === 'done' ? 'Audit Complete · 3 upgrades mapped to drop-in proxy' : `Scanning ${auditStage}…`}</span>
+                  <div className="case-actions" style=${{ marginTop: '1rem', marginBottom: '1rem' }}>
+                    <button type="button" className="primary-button" onClick=${runHybridHandshake} disabled=${handshakeRunning}>
+                      <${Zap} size=${15} /> ${handshakeRunning ? 'Negotiating ML-KEM…' : 'Test Hybrid TLS Handshake'}
+                    </button>
+                    <button type="button" className="secondary-button" onClick=${runCbomAudit} disabled=${auditRunning}>
+                      <${Play} size=${15} /> ${auditRunning ? 'Scanning Estate…' : 'Run Sample CBOM Audit'}
+                    </button>
                     ${auditRows.length > 0 && html`
-                      <button type="button" className="btn btn-outline btn-sm" onClick=${downloadCycloneDx}>
-                        <${Download} size=${14} /> Export CycloneDX 1.6
+                      <button type="button" className="secondary-button" onClick=${downloadCycloneDx}>
+                        <${Download} size=${15} /> Export CycloneDX 1.6
                       </button>
                     `}
                   </div>
 
-                  <div className="prog-track"><div className="prog-fill" style=${{ width: `${auditProgress}%` }} /></div>
+                  ${handshakeOutput && html`
+                    <pre className="record">${handshakeOutput}</pre>
+                  `}
 
-                  <div className="cbom-cards-wrap">
-                    <table className="modern-table">
-                      <thead>
-                        <tr><th>System</th><th>Algorithm</th><th>Usage</th><th>Status</th><th>Zero-Rewrite Path</th></tr>
-                      </thead>
-                      <tbody>
-                        ${auditRows.length === 0 ? html`
-                          <tr><td colSpan="5" className="empty-cell">Click "Run CBOM Audit" or "Test Hybrid Handshake" above to inspect live cryptography data.</td></tr>
-                        ` : auditRows.map((r, i) => html`
-                          <${MTr} key=${r.component} initial=${{ opacity: 0, y: 6 }} animate=${{ opacity: 1, y: 0 }} transition=${{ delay: i * 0.06 }}>
-                            <td data-label="System" className="cell-strong">${r.component}</td>
-                            <td data-label="Algorithm" className="mono cell-cyan">${r.algo}</td>
-                            <td data-label="Usage">${r.usage}</td>
-                            <td data-label="Status"><span className=${`status-chip chip--${r.badge}`}>${r.status}</span></td>
-                            <td data-label="Migration">${r.rec}</td>
-                          </${MTr}>
-                        `)}
-                      </tbody>
-                    </table>
+                  <div className="summary">
+                    <div>
+                      <span className="lbl">Key Exchange</span>
+                      <span className="val">X25519 + ML-KEM-768</span>
+                    </div>
+                    <div className="warn-tile">
+                      <span className="lbl">Exposed Systems</span>
+                      <span className="val">${auditRows.length ? '3 Systems (RSA/ECC)' : 'Run Audit'}</span>
+                    </div>
+                    <div>
+                      <span className="lbl">Proxy Handshakes</span>
+                      <span className="val">${handshakeCount} Verified</span>
+                    </div>
+                  </div>
+
+                  <div className="op-track" style=${{ maxWidth: '100%', marginBottom: '1rem' }}>
+                    <span style=${{ width: `${auditProgress}%` }} />
+                  </div>
+
+                  <div className="timeline">
+                    ${auditRows.length === 0 ? html`
+                      <div className="feedback info">
+                        <span className="fi">i</span>
+                        <p>Click <strong>Run Sample CBOM Audit</strong> to classify RSA/ECC public-key risks across 5 sample infrastructure components, or click <strong>Test Hybrid TLS Handshake</strong> to inspect the live FIPS 203 trace.</p>
+                      </div>
+                    ` : auditRows.map(r => html`
+                      <button key=${r.id} type="button" className=${`tl-row ${pinnedAsset === r.id ? 'pinned' : ''}`} onClick=${() => setPinnedAsset(r.id)}>
+                        <span className=${`tl-time ${r.tone}`}>${r.status}</span>
+                        <span className="tl-copy">
+                          <span className="fr">${r.component} · ${r.algo}</span>
+                          <span className="to">${r.usage}</span>
+                          <span className="res">${r.rec}</span>
+                        </span>
+                        <span className="tl-pin">${r.tone === 'ok' ? 'Ready' : r.tone === 'warn' ? 'Watch' : 'Upgrade'}</span>
+                      </button>
+                    `)}
                   </div>
                 </${MDiv}>
               `}
 
+              <!-- TAB 3: UNIFIED RISK GRAPH -->
               ${activeTab === 'graph' && html`
-                <${MDiv} key="tab-g" initial=${{ opacity: 0, y: 8 }} animate=${{ opacity: 1, y: 0 }} exit=${{ opacity: 0, y: -8 }} transition=${{ duration: 0.2 }}>
-                  <div className="tab-banner">
-                    <div>
-                      <h2>Unified Risk Topology</h2>
-                      <p>Trace how endpoint protection and post-quantum migration connect. Click any node or ask a question.</p>
-                    </div>
+                <${MDiv} key="graph" initial=${{ opacity: 0, y: 8 }} animate=${{ opacity: 1, y: 0 }} exit=${{ opacity: 0, y: -6 }} transition=${{ duration: 0.2 }}>
+                  <p className="scene-number">Module 03 · Unified Security Topology</p>
+                  <h2 className="scene-title">Trace daily endpoint blocks & quantum migration paths</h2>
+                  <p className="scene-lead">Click any node in the graph or ask a plain-English question below.</p>
+
+                  <div className="input-row" style=${{ marginTop: '1rem' }}>
+                    <input
+                      type="text"
+                      className="soc-input"
+                      value=${graphQuery}
+                      onInput=${e => setGraphQuery(e.target.value)}
+                      onKeyDown=${e => e.key === 'Enter' && askGraph()}
+                      placeholder="Ask e.g. What should we fix first?"
+                    />
+                    <button type="button" className="primary-button" onClick=${() => askGraph()}>Walk Graph</button>
                   </div>
 
-                  <div className="graph-bar">
-                    <div className="input-join">
-                      <input type="text" className="app-input" value=${graphQuery} onInput=${e => setGraphQuery(e.target.value)} onKeyDown=${e => e.key === 'Enter' && askGraph()} placeholder="Ask e.g. What should we fix first?" />
-                      <button type="button" className="btn btn-accent" onClick=${() => askGraph()}>Walk Graph</button>
-                    </div>
-                    <div className="chip-row">
-                      ${[
-                        ['Why was that link blocked?', 'Why was the last name decided that way?'],
-                        ['What can quantum break?', 'What does Shor threaten?'],
-                        ['What to fix first?', 'What should we migrate first?'],
-                        ['What is already protected?', 'What is already hybrid?']
-                      ].map(([label, q]) => html`
-                        <button key=${label} type="button" className="q-chip" onClick=${() => askGraph(q)}>${label}</button>
-                      `)}
-                    </div>
+                  <div className="choices cols" style=${{ marginBottom: '1rem' }}>
+                    ${[
+                      ['Last Blocked Link', 'Trace last endpoint verdict', 'Why was the last name decided that way?'],
+                      ['Quantum Threat', 'What Shor breaks vs AES', 'What does Shor threaten?'],
+                      ['Priority Fix', 'Recommended migration order', 'What should we migrate first?']
+                    ].map(([title, sub, q]) => html`
+                      <button key=${title} type="button" className="choice" onClick=${() => askGraph(q)}>
+                        <strong>${title}</strong>
+                        <span className="sub">${sub}</span>
+                      </button>
+                    `)}
                   </div>
 
-                  <div className="decision-hud state-allow" style=${{ marginBottom: '14px' }}>
-                    <span className="hud-kicker mono">Graph Insight</span>
-                    <h3>${graphAnswer.title}</h3>
-                    <p>${graphAnswer.why}</p>
+                  <div className="feedback good">
+                    <span className="fi">i</span>
+                    <p><strong>${graphAnswer.title}:</strong> ${graphAnswer.why}</p>
                   </div>
 
                   <div className="svg-wrap">
@@ -953,34 +905,115 @@ function App() {
                 </${MDiv}>
               `}
             </${AnimatePresence}>
+
+            <!-- PAYOFF METRICS -->
+            <div className="payoff">
+              <p className="payoff-eyebrow">Live Architecture Metrics</p>
+              <div className="payoff-row">
+                <div><b>&lt; 0.1ms</b><span>Radix Trie + Bloom Lookup</span></div>
+                <div><b>FIPS 203</b><span>ML-KEM-768 Hybrid TLS</span></div>
+                <div className="narrow"><b>0 KB</b><span>Off-Device DNS Telemetry</span></div>
+                <div><b>2 Weeks</b><span>Scoped Staging Pilot</span></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- BOTTOM BRIEFING & PILOT CARD -->
+        <section className="brief-grid">
+          <div className="card">
+            <div className="card-head">
+              <div className="card-head-left">
+                <${Activity} size=${16} />
+                <span className="label">2-Week Pilot Rollout</span>
+              </div>
+              <span className="pill ok sm">Pilot Ready</span>
+            </div>
+            <div className="card-body">
+              <ol className="method">
+                <li>
+                  <span className="n">01</span>
+                  <span className="t"><strong>Built MVP Today:</strong> Core Go DNS daemon, Python CBOM scanner, Hybrid TLS proxy (X25519 + ML-KEM-768), and Next.js Trust Center are built and runnable.</span>
+                </li>
+                <li>
+                  <span className="n">02</span>
+                  <span className="t"><strong>Week 1 — Discovery:</strong> Audit staging endpoints and repositories for weak RSA/ECC locks and outbound DNS exposure without touching production.</span>
+                </li>
+                <li>
+                  <span className="n">03</span>
+                  <span className="t"><strong>Week 2 — Edge Protection:</strong> Deploy the drop-in proxy or host agent and deliver an executive compliance &amp; risk report.</span>
+                </li>
+              </ol>
+            </div>
+          </div>
+
+          <div className="card">
+            <div className="card-head">
+              <div className="card-head-left">
+                <${Server} size=${16} />
+                <span className="label">Stack &amp; Services Status</span>
+              </div>
+            </div>
+            <div className="card-body">
+              <div className="nodes">
+                <div className="node online">
+                  <span className="name">
+                    <span className="n-ico"><${ShieldAlert} size=${15} /></span>
+                    <span className="nm">terminator-agent (Go 1.25)</span>
+                  </span>
+                  <span className="pill ok sm"><i className="dot" /> Active</span>
+                </div>
+                <div className="node online">
+                  <span className="name">
+                    <span className="n-ico"><${Lock} size=${15} /></span>
+                    <span className="nm">shield-proxy (ML-KEM-768)</span>
+                  </span>
+                  <span className="pill ok sm"><i className="dot" /> Active</span>
+                </div>
+                <div className="node online">
+                  <span className="name">
+                    <span className="n-ico"><${Check} size=${15} /></span>
+                    <span className="nm">shield-ca (ECDSA + ML-DSA-87)</span>
+                  </span>
+                  <span className="pill ok sm"><i className="dot" /> Active</span>
+                </div>
+                <div className="node alert">
+                  <span className="name">
+                    <span className="n-ico"><${AlertTriangle} size=${15} /></span>
+                    <span className="nm">Pilot Customer Slots</span>
+                  </span>
+                  <span className="pill warn sm"><i className="dot pulse" /> Open</span>
+                </div>
+              </div>
+            </div>
           </div>
         </section>
       </main>
 
-      <!-- FLOATING BOTTOM APP DOCK -->
+      <!-- FLOATING BOTTOM QUICK DOCK -->
       <div className="floating-dock-wrap">
-        <nav className="floating-dock" aria-label="Quick switch">
+        <nav className="floating-dock" aria-label="Quick module switcher">
           <button type="button" className=${`dock-btn ${activeTab === 'terminator' ? 'is-active' : ''}`} onClick=${() => { setActiveTab('terminator'); consoleRef.current?.scrollIntoView({ behavior: 'smooth' }); }}>
-            <${ShieldAlert} size=${16} /><span>Threat Guard</span>
+            <${ShieldAlert} size=${15} /><span>Terminator Sec</span>
           </button>
           <button type="button" className=${`dock-btn ${activeTab === 'quantum' ? 'is-active' : ''}`} onClick=${() => { setActiveTab('quantum'); consoleRef.current?.scrollIntoView({ behavior: 'smooth' }); }}>
-            <${Lock} size=${16} /><span>Quantum Proxy</span>
+            <${Lock} size=${15} /><span>QuantumShield</span>
           </button>
           <button type="button" className=${`dock-btn ${activeTab === 'graph' ? 'is-active' : ''}`} onClick=${() => { setActiveTab('graph'); consoleRef.current?.scrollIntoView({ behavior: 'smooth' }); }}>
-            <${Network} size=${16} /><span>Risk Map</span>
+            <${Network} size=${15} /><span>Risk Map</span>
           </button>
           <span className="dock-sep" aria-hidden="true" />
-          <button type="button" className="dock-btn dock-btn--accent" onClick=${() => setPilotOpen(true)}>
-            <${Send} size=${15} /><span>Book Pilot</span>
+          <button type="button" className="dock-btn cta" onClick=${() => setPilotOpen(true)}>
+            <${Send} size=${14} /><span>Book Pilot</span>
           </button>
         </nav>
       </div>
 
-      <!-- FLOATING TOAST NOTIFICATIONS -->
+      <!-- FLOATING TOAST STACK -->
       <div className="toast-stack" aria-live="polite">
         <${AnimatePresence}>
           ${toasts.map(t => html`
-            <${MDiv} key=${t.id} initial=${{ opacity: 0, x: 40, scale: 0.95 }} animate=${{ opacity: 1, x: 0, scale: 1 }} exit=${{ opacity: 0, x: 40, scale: 0.95 }} className=${`toast-item toast--${t.kind}`}>
+            <${MDiv} key=${t.id} initial=${{ opacity: 0, x: 40 }} animate=${{ opacity: 1, x: 0 }} exit=${{ opacity: 0, x: 40 }} className=${`toast-item ${t.kind}`}>
               <div className="toast-title">${t.title}</div>
               <div className="toast-msg">${t.msg}</div>
             </${MDiv}>
@@ -988,56 +1021,58 @@ function App() {
         </${AnimatePresence}>
       </div>
 
-      <!-- FLOATING AGENT DECISION MODAL (QUEUE_USER) -->
+      <!-- FLOATING EMPLOYEE PROMPT MODAL (QUEUE_USER) -->
       <${AnimatePresence}>
         ${promptModal && html`
           <${MDiv} className="modal-backdrop" initial=${{ opacity: 0 }} animate=${{ opacity: 1 }} exit=${{ opacity: 0 }} onClick=${() => setPromptModal(null)}>
-            <${MDiv} className="glass-modal" initial=${{ scale: 0.92, opacity: 0, y: 16 }} animate=${{ scale: 1, opacity: 1, y: 0 }} exit=${{ scale: 0.94, opacity: 0, y: 12 }} onClick=${e => e.stopPropagation()}>
+            <${MDiv} className="glass-modal" initial=${{ scale: .94, opacity: 0 }} animate=${{ scale: 1, opacity: 1 }} exit=${{ scale: .95, opacity: 0 }} onClick=${e => e.stopPropagation()}>
               <div className="modal-top">
-                <span className="modal-badge mono"><${AlertTriangle} size=${14} /> EMPLOYEE PROMPT · SEVERITY ${promptModal.severity}/10</span>
-                <button type="button" className="icon-btn" onClick=${() => setPromptModal(null)}><${X} size=${16} /></button>
+                <span className="pill warn sm"><i className="dot pulse" /> Employee Prompt · ${promptModal.severity}/10</span>
+                <button type="button" className="ghost-btn" onClick=${() => setPromptModal(null)}><${X} size=${14} /></button>
               </div>
               <h3>Unverified Login Domain Intercepted</h3>
-              <p className="modal-domain mono">${promptModal.domain}</p>
+              <p className="modal-domain">${promptModal.domain}</p>
               <p className="modal-body">${promptModal.why}</p>
               <div className="modal-actions">
-                <button type="button" className="btn btn-rose" onClick=${() => handlePromptDecision('block')}>Block Connection</button>
-                <button type="button" className="btn btn-outline" onClick=${() => handlePromptDecision('allow')}>Allow Once</button>
+                <button type="button" className="danger-button" onClick=${() => handlePromptDecision('block')}>Block Connection</button>
+                <button type="button" className="secondary-button" onClick=${() => handlePromptDecision('allow')}>Allow Once</button>
               </div>
             </${MDiv}>
           </${MDiv}>
         `}
       </${AnimatePresence}>
 
-      <!-- FLOATING PILOT & CONTACT DRAWER MODAL -->
+      <!-- FLOATING PILOT INQUIRY MODAL -->
       <${AnimatePresence}>
         ${pilotOpen && html`
           <${MDiv} className="modal-backdrop" initial=${{ opacity: 0 }} animate=${{ opacity: 1 }} exit=${{ opacity: 0 }} onClick=${() => setPilotOpen(false)}>
-            <${MDiv} className="glass-modal glass-modal--wide" initial=${{ scale: 0.94, opacity: 0, y: 20 }} animate=${{ scale: 1, opacity: 1, y: 0 }} exit=${{ scale: 0.95, opacity: 0, y: 12 }} onClick=${e => e.stopPropagation()}>
+            <${MDiv} className="glass-modal" initial=${{ scale: .94, opacity: 0 }} animate=${{ scale: 1, opacity: 1 }} exit=${{ scale: .95, opacity: 0 }} onClick=${e => e.stopPropagation()}>
               <div className="modal-top">
-                <span className="modal-badge modal-badge--ok mono"><${ShieldCheck} size=${14} /> 2-WEEK PILOT PROGRAM · WORKING MVP</span>
-                <button type="button" className="icon-btn" onClick=${() => setPilotOpen(false)}><${X} size=${16} /></button>
+                <span className="pill ok sm"><i className="dot pulse" /> 2-Week Pilot Request</span>
+                <button type="button" className="ghost-btn" onClick=${() => setPilotOpen(false)}><${X} size=${14} /></button>
               </div>
-              <h3>Request a 15-Minute Walkthrough or Pilot</h3>
-              <p className="modal-body">Week 1: Audit staging systems & endpoints. Week 2: Deploy drop-in QuantumShield proxy or Terminator Sec agent with an executive compliance report.</p>
-
+              <h3>Schedule a 15-Minute Walkthrough</h3>
+              <p className="modal-body">Test Terminator Sec or QuantumShield on a staging setup, or discuss a commercial pilot.</p>
               <form onSubmit=${handleFormSubmit} className="pilot-form">
-                <select className="app-input" value=${formState.service} onChange=${e => setFormState(s => ({ ...s, service: e.target.value }))}>
+                <select className="soc-select" value=${formState.service} onChange=${e => setFormState(s => ({ ...s, service: e.target.value }))}>
                   <option>2-week pilot walkthrough (Both products)</option>
                   <option>Terminator Sec endpoint & DNS guard</option>
                   <option>QuantumShield cryptographic audit & proxy</option>
                   <option>Commercial / Go-to-Market partnership</option>
                 </select>
                 <div className="form-2col">
-                  <input type="text" className="app-input" placeholder="Your name / company" required value=${formState.name} onInput=${e => setFormState(s => ({ ...s, name: e.target.value }))} />
-                  <input type="email" className="app-input" placeholder="Work email" required value=${formState.email} onInput=${e => setFormState(s => ({ ...s, email: e.target.value }))} />
+                  <input type="text" className="soc-input" placeholder="Your name / company" required value=${formState.name} onInput=${e => setFormState(s => ({ ...s, name: e.target.value }))} />
+                  <input type="email" className="soc-input" placeholder="Work email" required value=${formState.email} onInput=${e => setFormState(s => ({ ...s, email: e.target.value }))} />
                 </div>
-                <textarea className="app-input" rows="3" placeholder="What would you like to explore?" value=${formState.message} onInput=${e => setFormState(s => ({ ...s, message: e.target.value }))} />
-                <button type="submit" className="btn btn-accent" disabled=${submitting}>
+                <textarea className="soc-textarea" rows="3" placeholder="Notes or questions..." value=${formState.message} onInput=${e => setFormState(s => ({ ...s, message: e.target.value }))} />
+                <button type="submit" className="primary-button" disabled=${submitting}>
                   ${submitting ? 'Sending…' : 'Send Request'}
                 </button>
                 ${formFeedback && html`
-                  <div className=${`form-note ${formFeedback.kind}` }>${formFeedback.text}</div>
+                  <div className=${`feedback ${formFeedback.kind}` } style=${{ margin: 0 }}>
+                    <span className="fi">${formFeedback.kind === 'good' ? '✓' : '!'}</span>
+                    <p>${formFeedback.text}</p>
+                  </div>
                 `}
               </form>
             </${MDiv}>
