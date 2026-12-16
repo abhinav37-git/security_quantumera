@@ -3,21 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Interactive Security Operations Hub demo for Terminator Sec and QuantumShield.">
-  <meta name="theme-color" content="#151c2b" id="theme-color">
+  <meta name="description" content="Interactive demo for endpoint threat defense and post-quantum encryption migration.">
+  <meta name="theme-color" content="#090d16" id="theme-color">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://abhinavdwivedi.pro/demo/">
-  <meta property="og:title" content="Security Operations Hub | Live Product Demo">
-  <meta property="og:description" content="Interactive SOC demo: real-time endpoint DNS defense and post-quantum TLS migration.">
+  <meta property="og:title" content="demo">
+  <meta property="og:description" content="Interactive demo: real-time endpoint DNS defense and post-quantum TLS migration.">
   <meta property="og:image" content="/og.svg">
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Security Operations Hub | Live Product Demo">
+  <meta name="twitter:title" content="demo">
   <link rel="canonical" href="https://abhinavdwivedi.pro/demo/">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <title>Security Operations Hub | Live Product Demo</title>
+  <title>demo</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
   <script type="importmap">
     {
       "imports": {
@@ -33,26 +33,26 @@
       }
     }
   </script>
-  <link rel="stylesheet" href="styles.css?v=watch1">
+  <link rel="stylesheet" href="styles.css?v=demo2">
 </head>
 <body>
-  <a class="skip-link" href="#console-card">Skip to interactive console</a>
+  <a class="skip-link" href="#console-card">Skip to interactive demo</a>
   <div id="root">
     <div class="boot-loader" id="boot-loader">
       <div class="boot-spinner"></div>
-      <span id="boot-status">Initializing Operations Hub…</span>
+      <span id="boot-status">Loading demo…</span>
     </div>
   </div>
   <script>
     (function () {
       function showBootErr(msg) {
         var el = document.getElementById('boot-status');
-        if (el && msg) el.textContent = 'Console load error: ' + msg;
+        if (el && msg) el.textContent = 'Load error: ' + msg;
       }
       window.addEventListener('error', function (e) { showBootErr(e.message || 'Script error'); });
       window.addEventListener('unhandledrejection', function (e) { showBootErr(e.reason && e.reason.message ? e.reason.message : String(e.reason)); });
     })();
   </script>
-  <script type="module" src="app.js?v=watch1"></script>
+  <script type="module" src="app.js?v=demo2"></script>
 </body>
 </html>
