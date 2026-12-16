@@ -122,6 +122,7 @@ function getInitialTab() {
 function App() {
   const [activeTab, setActiveTab] = useState(getInitialTab);
   const [walkthroughRunning, setWalkthroughRunning] = useState(false);
+  const [e2eSteps, setE2eSteps] = useState({ dns: 'idle', proxy: 'idle', cbom: 'idle' });
   const [toasts, setToasts] = useState([]);
   const [promptModal, setPromptModal] = useState(null);
   const [legalModal, setLegalModal] = useState(null);
@@ -151,9 +152,13 @@ function App() {
 
   // Tab 3: CBOM Audit
   const [auditRunning, setAuditRunning] = useState(false);
+  const [auditProgress, setAuditProgress] = useState(0);
   const [auditRows, setAuditRows] = useState([]);
 
   const stageRef = useRef(null);
+  const runIdRef = useRef(0);
+
+  const wait = (ms) => new Promise(resolve => window.setTimeout(resolve, ms));
 
   const pushToast = (tone, title, msg) => {
     const id = Date.now() + Math.random();
@@ -195,46 +200,70 @@ function App() {
   /* --- Tab 1 Runner --- */
   const runDnsCheck = (target, openPrompt = true) => {
     const res = evaluateDomain(target ?? domainInput);
-    if (!res) return;
+    if (!res) return null;
     setDomainInput(res.domain);
     setDnsResult(res);
     setDnsStats(s => ({ checked: s.checked + 1, blocked: s.blocked + (res.action === 'ALLOW' ? 0 : 1) }));
     const tm = new Date().toTimeString().slice(0, 8);
-    setDnsLogs(prev => [{ time: tm, action: res.action, tone: res.tone, detail: `${res.domain} · ${res.detail}`, ms: res.latency }, ...prev.slice(0, 6)]);
+    setDnsLogs(prev => [{ time: tm, action: res.action, tone: res.tone, detail: `${res.domain} · ${res.detail}`, ms: res.latency }, ...prev.slice(0, 8)]);
 
     if (res.action === 'QUEUE_USER' && openPrompt) {
       setPromptModal(res);
     } else {
       pushToast(res.tone, `${res.action}: ${res.domain}`, `${res.detail} (${res.latency})`);
     }
+    return res;
+  };
+
+  const runDnsEndToEnd = async () => {
+    const token = ++runIdRef.current;
+    setE2eSteps(s => ({ ...s, dns: 'running' }));
+    setDnsStats({ checked: 0, blocked: 0 });
+    setDnsLogs([]);
+    for (const p of THREAT_PRESETS) {
+      if (runIdRef.current !== token) return;
+      runDnsCheck(p.domain, false);
+      await wait(620);
+    }
+    if (runIdRef.current === token) {
+      setE2eSteps(s => ({ ...s, dns: 'done' }));
+    }
   };
 
   /* --- Tab 2 Runner --- */
-  const runHybridHandshake = () => {
+  const runHybridHandshake = async () => {
     if (handshakeRunning) return;
+    setE2eSteps(s => ({ ...s, proxy: 'running' }));
     setHandshakeRunning(true);
     setHandshakeTrace(null);
-    window.setTimeout(() => {
-      const ms = (1.35 + Math.random() * 0.45).toFixed(2);
-      setHandshakeCount(c => c + 1);
-      setHandshakeTrace(
-        `HTTP/2 200 OK\nServer: QuantumShield-AgileProxy/2.0\nTLS-Protocol: TLSv1.3 Post-Quantum Hybrid\nKey-Exchange: X25519_MLKEM768 (NIST FIPS 203)\nCipher-Suite: TLS_AES_256_GCM_SHA384\nHandshake-Duration: ${ms}ms\nUpstream: http://legacy-core.internal:8080 (Shielded · Zero Code Change)`
-      );
-      setHandshakeRunning(false);
-      pushToast('cyan', 'Hybrid TLS Verified', `X25519 + ML-KEM-768 completed in ${ms}ms`);
-    }, 520);
+    await wait(650);
+    const ms = (1.35 + Math.random() * 0.45).toFixed(2);
+    setHandshakeCount(c => c + 1);
+    setHandshakeTrace(
+      `HTTP/2 200 OK\nServer: QuantumShield-AgileProxy/2.0\nTLS-Protocol: TLSv1.3 Post-Quantum Hybrid\nKey-Exchange: X25519_MLKEM768 (NIST FIPS 203)\nCipher-Suite: TLS_AES_256_GCM_SHA384\nHandshake-Duration: ${ms}ms\nUpstream: http://legacy-core.internal:8080 (Shielded · Zero Code Change)`
+    );
+    setHandshakeRunning(false);
+    setE2eSteps(s => ({ ...s, proxy: 'done' }));
+    pushToast('cyan', 'Hybrid TLS Verified', `X25519 + ML-KEM-768 completed in ${ms}ms`);
   };
 
   /* --- Tab 3 Runner --- */
-  const runAudit = () => {
+  const runAudit = async () => {
     if (auditRunning) return;
+    const token = runIdRef.current;
+    setE2eSteps(s => ({ ...s, cbom: 'running' }));
     setAuditRunning(true);
     setAuditRows([]);
-    window.setTimeout(() => {
-      setAuditRows(CBOM_ROWS);
-      setAuditRunning(false);
-      pushToast('ok', 'CBOM Audit Complete', '3 systems flagged for drop-in proxy protection.');
-    }, 580);
+    setAuditProgress(0);
+    for (let i = 0; i < CBOM_ROWS.length; i++) {
+      if (runIdRef.current !== token) return;
+      await wait(280);
+      setAuditRows(prev => [...prev, CBOM_ROWS[i]]);
+      setAuditProgress(Math.round(((i + 1) / CBOM_ROWS.length) * 100));
+    }
+    setAuditRunning(false);
+    setE2eSteps(s => ({ ...s, cbom: 'done' }));
+    pushToast('ok', 'CBOM Audit Complete', '3 systems flagged for drop-in proxy protection.');
   };
 
   const downloadCycloneDx = () => {
@@ -267,24 +296,50 @@ function App() {
     pushToast('ok', 'Exported CycloneDX 1.6', 'Downloaded quantumshield-cyclonedx-cbom.json');
   };
 
-  /* --- Play 90-Sec Walkthrough --- */
-  const playWalkthrough = () => {
+  /* --- Full End-to-End Run Demo Across Every Sub-Product --- */
+  const runFullDemo = async () => {
     if (walkthroughRunning) return;
+    const token = ++runIdRef.current;
     setWalkthroughRunning(true);
+    setE2eSteps({ dns: 'idle', proxy: 'idle', cbom: 'idle' });
     stageRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    // 1. Terminator Sec End-to-End
     setActiveTab('dns');
-    runDnsCheck('lockbit-leak.onion.to', false);
+    setE2eSteps({ dns: 'running', proxy: 'idle', cbom: 'idle' });
+    setDnsStats({ checked: 0, blocked: 0 });
+    setDnsLogs([]);
+    for (const p of THREAT_PRESETS) {
+      if (runIdRef.current !== token) return;
+      runDnsCheck(p.domain, false);
+      await wait(620);
+    }
+    setE2eSteps({ dns: 'done', proxy: 'idle', cbom: 'idle' });
+    await wait(450);
+    if (runIdRef.current !== token) return;
 
-    window.setTimeout(() => {
-      setActiveTab('proxy');
-      runHybridHandshake();
-    }, 1500);
+    // 2. QuantumShield Proxy End-to-End
+    setActiveTab('proxy');
+    await runHybridHandshake();
+    await wait(700);
+    if (runIdRef.current !== token) return;
 
-    window.setTimeout(() => {
-      setActiveTab('cbom');
-      runAudit();
-      setWalkthroughRunning(false);
-    }, 3000);
+    // 3. CBOM Audit End-to-End
+    setActiveTab('cbom');
+    setE2eSteps({ dns: 'done', proxy: 'done', cbom: 'running' });
+    setAuditRunning(true);
+    setAuditRows([]);
+    setAuditProgress(0);
+    for (let i = 0; i < CBOM_ROWS.length; i++) {
+      if (runIdRef.current !== token) return;
+      await wait(280);
+      setAuditRows(prev => [...prev, CBOM_ROWS[i]]);
+      setAuditProgress(Math.round(((i + 1) / CBOM_ROWS.length) * 100));
+    }
+    setAuditRunning(false);
+    setE2eSteps({ dns: 'done', proxy: 'done', cbom: 'done' });
+    setWalkthroughRunning(false);
+    pushToast('ok', 'Full Demo Complete', 'All 3 sub-products completed end-to-end.');
   };
 
   return html`
@@ -451,10 +506,28 @@ function App() {
                 </div>
 
                 <div className="walkthrough-center">
-                  <button type="button" className="play-walkthrough" onClick=${playWalkthrough} disabled=${walkthroughRunning}>
+                  <button type="button" className="play-walkthrough" onClick=${runFullDemo} disabled=${walkthroughRunning}>
                     <span className="play-ring"><${Play} size=${13} /></span>
-                    <span>${walkthroughRunning ? 'Running Walkthrough…' : 'Play 90-Sec Walkthrough'}</span>
+                    <span>
+                      ${walkthroughRunning
+                        ? 'Running End-to-End Demo…'
+                        : e2eSteps.dns === 'done' && e2eSteps.proxy === 'done' && e2eSteps.cbom === 'done'
+                        ? 'Demo Complete — Run Demo Again'
+                        : 'Run Demo'}
+                    </span>
                   </button>
+
+                  <div className="e2e-strip" aria-label="Sub-product demo status">
+                    <span className=${`e2e-step ${e2eSteps.dns === 'running' ? 'is-running' : e2eSteps.dns === 'done' ? 'is-done' : ''}`}>
+                      ${e2eSteps.dns === 'done' ? html`<${Check} size=${12} />` : '1.'} Terminator Sec
+                    </span>
+                    <span className=${`e2e-step ${e2eSteps.proxy === 'running' ? 'is-running' : e2eSteps.proxy === 'done' ? 'is-done' : ''}`}>
+                      ${e2eSteps.proxy === 'done' ? html`<${Check} size=${12} />` : '2.'} QuantumShield Proxy
+                    </span>
+                    <span className=${`e2e-step ${e2eSteps.cbom === 'running' ? 'is-running' : e2eSteps.cbom === 'done' ? 'is-done' : ''}`}>
+                      ${e2eSteps.cbom === 'done' ? html`<${Check} size=${12} />` : '3.'} CBOM Audit
+                    </span>
+                  </div>
                 </div>
 
                 <div className="stage-body">
@@ -463,8 +536,15 @@ function App() {
                       <${MDiv} key="tab-dns" initial=${{ opacity: 0, y: 8 }} animate=${{ opacity: 1, y: 0 }} exit=${{ opacity: 0, y: -8 }} transition=${{ duration: 0.2 }}>
                         <div className="dash-grid">
                           <div className="panel-box">
-                            <p className="panel-kicker">On-Device Protection</p>
-                            <h3 className="panel-h3">Intercept domains before sockets open</h3>
+                            <div style=${{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '10px', flexWrap: 'wrap', marginBottom: '6px' }}>
+                              <div>
+                                <p className="panel-kicker">On-Device Protection</p>
+                                <h3 className="panel-h3">Intercept domains before sockets open</h3>
+                              </div>
+                              <button type="button" className="btn-outline-glow" onClick=${runDnsEndToEnd} disabled=${walkthroughRunning}>
+                                <${Play} size=${13} /> Run Sub-Product Demo
+                              </button>
+                            </div>
                             <p className="panel-p">Enter any hostname or click a threat scenario below. Evaluation stays 100% local.</p>
 
                             <div className="domain-bar">
@@ -585,6 +665,10 @@ function App() {
                             <div className="metric-tile"><span>Public-Key Upgrades</span><strong>${auditRows.length ? '3 Systems' : '—'}</strong></div>
                             <div className="metric-tile"><span>Symmetric Watch</span><strong>${auditRows.length ? '1 System (AES)' : '—'}</strong></div>
                             <div className="metric-tile"><span>Quantum-Ready</span><strong>${auditRows.length ? '1 Edge Active' : '—'}</strong></div>
+                          </div>
+
+                          <div className="cbom-progress-track" aria-hidden="true">
+                            <div className="cbom-progress-fill" style=${{ width: `${auditProgress}%` }} />
                           </div>
 
                           <div className="cbom-table-box">
