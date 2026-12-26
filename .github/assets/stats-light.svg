@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 124" width="1200" height="124" role="img" aria-label="Platform highlights: Under 10ms threat decision, NIST PQC primitives, CycloneDX 1.7 CBOM, Zero telemetry">
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+    <!-- Card 1 -->
+    <rect x="1" y="1" width="286" height="122" rx="16" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+    <rect x="24" y="22" width="32" height="3" rx="1.5" fill="#0891B2"/>
+    <text x="24" y="64" fill="#0F172A" font-size="30" font-weight="800" letter-spacing="-0.6">&lt; 10 ms</text>
+    <text x="24" y="88" fill="#475569" font-size="13.5" font-weight="500">Endpoint Decision Latency</text>
+    <text x="24" y="106" fill="#64748B" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Radix Trie + Bloom + DGA</text>
+
+    <!-- Card 2 -->
+    <rect x="305" y="1" width="286" height="122" rx="16" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+    <rect x="328" y="22" width="32" height="3" rx="1.5" fill="#4F46E5"/>
+    <text x="328" y="64" fill="#0F172A" font-size="30" font-weight="800" letter-spacing="-0.6">NIST PQC</text>
+    <text x="328" y="88" fill="#475569" font-size="13.5" font-weight="500">Hybrid &amp; Stateful Crypto</text>
+    <text x="328" y="106" fill="#64748B" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">ML-KEM · ML-DSA · LMS</text>
+
+    <!-- Card 3 -->
+    <rect x="609" y="1" width="286" height="122" rx="16" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+    <rect x="632" y="22" width="32" height="3" rx="1.5" fill="#059669"/>
+    <text x="632" y="64" fill="#0F172A" font-size="30" font-weight="800" letter-spacing="-0.6">CBOM 1.7</text>
+    <text x="632" y="88" fill="#475569" font-size="13.5" font-weight="500">Automated Crypto Inventory</text>
+    <text x="632" y="106" fill="#64748B" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">CycloneDX Source &amp; TLS Scan</text>
+
+    <!-- Card 4 -->
+    <rect x="913" y="1" width="286" height="122" rx="16" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+    <rect x="936" y="22" width="32" height="3" rx="1.5" fill="#D97706"/>
+    <text x="936" y="64" fill="#0F172A" font-size="30" font-weight="800" letter-spacing="-0.6">0 Bytes</text>
+    <text x="936" y="88" fill="#475569" font-size="13.5" font-weight="500">Outbound Agent Telemetry</text>
+    <text x="936" y="106" fill="#64748B" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Local JSONL Audit Trail</text>
+  </g>
+</svg>
